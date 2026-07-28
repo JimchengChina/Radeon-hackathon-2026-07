@@ -2,7 +2,14 @@
 
 比赛版目标：在 AMD Radeon GPU + ROCm 上全流程本地运行的交通事故证据还原、责任分析与权益任务 Agent。
 
-当前仓库只覆盖第一阶段：AMD 环境核验、本地多模态模型服务、冒烟验证和基线性能记录。核心模型调用必须指向 `http://127.0.0.1:8000/v1`，禁止使用公共 Qwen、DeepSeek 或其他远程模型 API。
+当前仓库已完成两个阶段：
+
+1. AMD 环境核验、本地多模态模型服务、冒烟验证和基线性能；
+2. Case Intake、不可变原始文件、PDF/图片/短视频还原、Evidence Graph、
+   本地 VLM 事实抽取、时间线、冲突检测与审计记录。
+
+核心模型调用必须指向 `http://127.0.0.1:8000/v1`，禁止使用公共
+Qwen、DeepSeek 或其他远程模型 API。
 
 ## 2026-07-28 实例验收结果
 
@@ -62,6 +69,77 @@ scripts/
   verify_local_only.sh           扫描远程模型调用并检查监听地址
 tests/
 ```
+
+## Case Intake 与证据还原
+
+### 数据安全边界
+
+- 每宗案件使用独立目录与 SQLite 数据库；
+- 原始文件计算 SHA256 后原子复制，重复文件按哈希去重；
+- 拒绝路径穿越、符号链接、空文件、伪造扩展名和超限文件；
+- 原始文件不做有损压缩；关键帧、PDF 页面图和模型响应均为可再生产物；
+- 每条模型事实必须引用已存在的 Evidence Node，否则整次响应失败；
+- 模型事实一律为 `unverified`，自报置信度最高 0.9，有不确定项时最高 0.7；
+- 本阶段只提取可见/原文事实，不判断责任、赔偿、违法或主观状态。
+
+### 本地命令
+
+Radeon Cloud 上先安装唯一缺失的 PDF 依赖：
+
+```bash
+bash scripts/setup_evidence_deps.sh
+```
+
+创建案件并接收材料：
+
+```bash
+./scripts/evidence_python.sh -m app.cli create-case \
+  --case-id CASE-DEMO-001
+
+./scripts/evidence_python.sh -m app.cli ingest CASE-DEMO-001 \
+  /path/to/dashcam.mp4 --role dashcam_video
+
+./scripts/evidence_python.sh -m app.cli ingest CASE-DEMO-001 \
+  /path/to/accident-determination.pdf --role accident_determination
+```
+
+查看缺件、执行还原和导出：
+
+```bash
+./scripts/evidence_python.sh -m app.cli intake CASE-DEMO-001
+./scripts/evidence_python.sh -m app.cli reconstruct CASE-DEMO-001
+./scripts/evidence_python.sh -m app.cli export CASE-DEMO-001 \
+  --output artifacts/case-demo-export.json
+```
+
+视频解析使用 OpenCV 固定间隔与场景变化候选，过滤严重模糊、过暗/过亮
+和近重复帧，最多保留 24 帧。原生 PDF 保留页码与文本；扫描页自动渲染成
+本地图像，再送入同实例 Qwen3-VL。单次视觉调用最多八张图。
+
+### 本地 API
+
+```bash
+bash scripts/serve_api.sh
+```
+
+API 默认只监听 `127.0.0.1:8080`，拒绝 `0.0.0.0`。上传接口使用单文件
+原始请求体，文件名和材料角色通过 query 参数传入；核心模型仍只访问
+`127.0.0.1:8000`。
+
+### 2026-07-28 真实实例验收
+
+| 验收 | 结果 |
+|---|---|
+| 本地/远端单元测试 | 本地 26 项发现、25 项通过、API 1 项预期跳过；Radeon Cloud 26 项全通过 |
+| 单图案件 | 1 来源、1 节点、4 条带引用的待核验事实 |
+| 短视频 + 原生 PDF | 2 来源、4 节点、18 条事实、4 个时间线事件 |
+| 扫描 PDF | `is_scanned=true`，页面渲染路径与页码可回溯，4 条事实 |
+| 图像重建 GPU 峰值 | 100% GPU、44,247 MB VRAM、172 W |
+| 本地红线 | 运行时代码无公共模型端点，端口 8000 仅 loopback |
+
+上述均为合成链路样例，只证明工程链路和证据引用，不代表真实事故识别
+准确率。合成视频中模型对简化车辆图形的类别描述并不总是准确，因此事实
+保持 `unverified`，后续必须经过冲突检查和人工核验。
 
 ## 在 Radeon Cloud GPU 实例上执行
 

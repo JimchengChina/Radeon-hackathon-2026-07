@@ -306,3 +306,97 @@
   - 单元测试覆盖本地 URL 强制器、监听解析器和 GPU 汇总器。
 - 失败原因：Git 作者姓名和邮箱仍未配置，因此没有擅自创建提交。
 - 下一步：用户提供仓库级 Git 作者姓名和邮箱后创建初始提交；随后进入 Case Intake 与证据还原阶段。
+
+## 2026-07-28 / STEP-19 / 初始 Git 提交
+
+- 状态：完成
+- 仓库级作者：`JimchengChina <a13554266799@gmail.com>`。
+- 提交：`a8224ad60d1e4f7ca59bf3a45401f2532e6e9299`
+- 提交说明：`Bootstrap AMD local inference environment`
+- 失败原因：无；只配置当前仓库，不修改全局 Git 身份。
+- 下一步：实现 Case Intake、Evidence Graph 与证据还原。
+
+## 2026-07-28 / STEP-20 / 证据解析依赖核对
+
+- 状态：完成
+- Radeon Cloud 预装：
+  - OpenCV `4.13.0`、Pillow `11.0.0`、NumPy `2.1.2`；
+  - FastAPI `0.135.1`、Uvicorn `0.42.0`；
+  - 无 FFmpeg/FFprobe/Tesseract、无 PyMuPDF/pypdf。
+- 决策：
+  - 视频使用预装 OpenCV，不引入系统级 FFmpeg；
+  - PDF 使用 PyMuPDF，安装到 `/persistent/python-packages`；
+  - 通过 `scripts/evidence_python.sh` 注入持久化包目录。
+- 第一次安装失败：
+  - 默认 PyPI 已取得 25.7 MB wheel 元数据，但下载四分钟无进展；
+  - 目标目录保持 0，磁盘仍有 84 GB 可用，不是空间问题；
+  - 中止无进展进程，未改动 ROCm/PyTorch/vLLM。
+- 第二次安装：
+  - 改用实例启动脚本同款清华 PyPI 镜像；
+  - 8 秒完成，PyMuPDF `1.28.0`；
+  - 版本记录在 `config/radeon-validated-versions.txt`。
+- 下一步：执行图片、原生 PDF、扫描 PDF 与短视频链路验收。
+
+## 2026-07-28 / STEP-21 / Case Intake 与 Evidence Graph
+
+- 状态：完成
+- 已实现：
+  - 安全案件 ID、案件目录隔离、文件签名、SHA256、原子复制、哈希去重；
+  - 来源角色、缺件清单和接收状态；
+  - SQLite WAL、外键、来源/节点/事实/时间线/冲突/运行/审计表；
+  - 图片元数据、PDF 页级文本/扫描页渲染、OpenCV 视频关键帧；
+  - 仅访问本地 vLLM 的严格 JSON 事实抽取；
+  - 未知 Evidence Node 引用直接拒绝；
+  - 模型事实均为 `unverified`，置信度上限 0.9；
+  - CLI 与仅回环监听的 FastAPI。
+- 失败原因：无。
+- 下一步：本地和 Radeon Cloud 两侧回归。
+
+## 2026-07-28 / STEP-22 / 自动测试
+
+- 状态：完成
+- 本地：
+  - Python 3.14 标准库环境，无 FastAPI/OpenCV/Pillow/PyMuPDF；
+  - 26 项测试被发现，25 项通过，API 测试因可选依赖缺失而预期跳过。
+- Radeon Cloud：
+  - Python 3.10 预装完整运行依赖；
+  - 26 项测试通过（包含真实 FastAPI create/upload/read/update-role）；
+  - API 应用成功装载。
+- 覆盖：
+  - 路径穿越、符号/文件签名、哈希去重；
+  - SQLite 外键与孤立事实拒绝；
+  - 模型伪造节点引用拒绝、置信度上限；
+  - 冲突检测、时间线、关键帧选择；
+  - 无网络假模型端到端重建；
+  - API 案件创建、原始文件上传和读取。
+- 失败原因：无。
+- 下一步：真实本地模型端到端验收。
+
+## 2026-07-28 / STEP-23 / 真实本地模型证据还原
+
+- 状态：完成
+- 第一次图像验收编排失败：
+  - 案件创建与文件入库成功；
+  - shell 后台分组使后续重建丢失项目工作目录；
+  - 报错 `scripts/evidence_python.sh: No such file or directory`；
+  - 数据未损坏，改用显式 `cd; monitor &; reconstruct; wait` 后重跑。
+- 单图案件：
+  - 1 个来源、1 个 Evidence Node、4 条待核验事实；
+  - 所有事实引用有效节点；
+  - 30 次 AMD SMI：GPU 峰值 100%、VRAM 44,247 MB、功耗 172 W。
+- 短视频 + 原生 PDF：
+  - 2 个来源均为 `parsed`；
+  - 3 个视频帧节点、1 个 PDF 页节点；
+  - 18 条待核验事实、4 个时间线事件、0 个运行错误。
+- 扫描 PDF：
+  - 自动标记 `is_scanned=true`；
+  - 页 1 渲染路径、原始来源路径均已保存；
+  - 4 条事实全部引用 PDF 页节点，置信度上限 0.9 生效。
+- 本地安全复核：
+  - 运行时代码扫描未发现公共模型端点；
+  - vLLM 端口 8000 仅监听 `127.0.0.1`。
+- 限制：
+  - 合成材料只证明链路，不代表真实事故识别精度；
+  - Qwen3-VL 对简化图形的车辆类别描述存在误差，事实因此不得自动升级为
+    `verified`，也不得进入责任结论而跳过人工核验。
+- 下一步：整理第二次 Git 提交，随后进入法律 RAG、案件记忆和 Orchestrator。

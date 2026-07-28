@@ -7,6 +7,25 @@ name = "accident-rights-agent"
 version = "0.1.0"
 description = "Local-first traffic accident evidence and rights agent for AMD Radeon GPU"
 requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+evidence = [
+  "numpy>=2.0,<3",
+  "opencv-python-headless>=4.10,<5",
+  "Pillow>=11,<12",
+  "PyMuPDF>=1.26,<2",
+]
+api = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+]
+dev = [
+  "pytest>=8,<10",
+]
+
+[project.scripts]
+accident-rights = "app.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["app*"]
