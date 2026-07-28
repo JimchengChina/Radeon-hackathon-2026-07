@@ -1,0 +1,18 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Model and runtime data
+models/
+data/qdrant/
+artifacts/*.json
+artifacts/*.jsonl
+artifacts/*.log
+artifacts/*.csv
+
+# Keep directories in Git
+!artifacts/.gitkeep
+!benchmarks/reports/.gitkeep
