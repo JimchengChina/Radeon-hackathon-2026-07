@@ -204,16 +204,31 @@ PyTorch ROCm 环境也可以把设备改为 `cuda`；该名称是 PyTorch 对 RO
 ```bash
 EMBEDDING_PROVIDER=hash RERANKER_PROVIDER=heuristic \
   .venv/bin/python -m app.cli legal-search "事故认定复核期限"
-.venv/bin/python benchmarks/legal_retrieval.py
+.venv/bin/python benchmarks/legal_retrieval.py \
+  --embedding-provider hash --reranker-provider heuristic
+
+BGE_M3_MODEL_PATH=models/bge-m3 \
+BGE_RERANKER_MODEL_PATH=models/bge-reranker-v2-m3 \
+EMBEDDING_DEVICE=cpu RERANKER_DEVICE=cpu \
+  .venv/bin/python benchmarks/legal_retrieval.py \
+  --embedding-provider bge --reranker-provider bge
 ```
 
-当前依赖轻量本地回归结果：
+2026-07-28 在 Intel Mac CPU 上完成两组本地回归。BGE 模型从本地目录
+加载，运行时未访问云 Embedding 或 reranker API：
 
-| 指标 | 结果 |
-|---|---:|
-| Recall@4 | 1.0000 |
-| MRR | 0.8333 |
-| 引用完整率 | 1.0000 |
+| 配置 | Recall@4 | MRR | 引用完整率 | 冷启动整轮 |
+|---|---:|---:|---:|---:|
+| hash + heuristic（轻量回归） | 1.0000 | 0.8333 | 1.0000 | 未计时 |
+| BGE-M3 + heuristic | 1.0000 | 0.8333 | 1.0000 | 11.87 s |
+| BGE-M3 + bge-reranker-v2-m3 | 1.0000 | 0.8611 | 1.0000 | 74.81 s |
+
+BGE-M3 对 50 个条文片段的首次 CPU 索引构建耗时 32.17 秒，向量维度
+1024。完整明细保存在 `benchmarks/reports/legal-retrieval-bge-cpu.json`
+和 `benchmarks/reports/legal-retrieval-bge-full-cpu.json`。这些是本机 CPU
+功能与质量验收数据，不应替代 Radeon ROCm 上的吞吐和显存数据。对应
+Python 依赖与模型文件 SHA256 记录在
+`config/mac-bge-validated-versions.txt`。
 
 ## 动态案件记忆
 
@@ -296,9 +311,9 @@ python3 -m venv .venv
 
 ### 已知限制
 
-- 当前 Mac 验收未持有 BGE-M3 和 bge-reranker-v2-m3 本地权重，因此性能
-  报告明确标记为 hash embedding + heuristic reranker 降级；Radeon 参数
-  和本地模型路径接口已保留，需在目标实例复测质量与时延；
+- BGE-M3 与 bge-reranker-v2-m3 已在 Intel Mac CPU 完成真实本地验收；
+  Radeon 目标实例仍需使用其 ROCm Python 环境重建索引，并另行记录 GPU
+  时延、显存和并发表现；
 - 合成案件规模较小，上下文压缩比例不能代表长案件收益；
 - 工作日计算排除周末，但正式部署前仍需接入法定节假日表并核验送达规则；
 - 法律快照仅覆盖比赛主场景相关条款，不代替完整法律数据库或律师审核；

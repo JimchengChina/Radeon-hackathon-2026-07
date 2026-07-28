@@ -143,7 +143,7 @@ verified_sources=12
 .venv/bin/python benchmarks/legal_retrieval.py
 ```
 
-结果：
+轻量 hash + heuristic 回归结果：
 
 ```text
 question_count=12
@@ -152,6 +152,50 @@ MRR=0.8333
 citation_completeness=1.0000
 ```
 
+随后在隔离的 Python 3.12 环境下载本地权重并执行真实 BGE 验收：
+
+```bash
+BGE_M3_MODEL_PATH=models/bge-m3 EMBEDDING_DEVICE=cpu \
+  python scripts/ingest_laws.py \
+  --embedding-provider bge \
+  --corpus-db /private/tmp/accident-rights-bge-corpus.sqlite3 \
+  --qdrant-path /private/tmp/accident-rights-bge-qdrant
+
+BGE_M3_MODEL_PATH=models/bge-m3 \
+BGE_RERANKER_MODEL_PATH=models/bge-reranker-v2-m3 \
+EMBEDDING_DEVICE=cpu RERANKER_DEVICE=cpu \
+  python benchmarks/legal_retrieval.py \
+  --corpus-db /private/tmp/accident-rights-bge-corpus.sqlite3 \
+  --qdrant-path /private/tmp/accident-rights-bge-qdrant \
+  --embedding-provider bge --reranker-provider bge \
+  --output benchmarks/reports/legal-retrieval-bge-full-cpu.json
+```
+
+真实本地模型结果：
+
+```text
+BGE-M3 index build: 32.17 s
+documents=13
+chunks/indexed/qdrant_count=50/50/50
+embedding_dimension=1024
+
+BGE-M3 + heuristic cold run: 11.87 s
+Recall@4=1.0000
+MRR=0.8333
+citation_completeness=1.0000
+
+BGE-M3 + bge-reranker-v2-m3 cold run: 74.81 s
+Recall@4=1.0000
+MRR=0.8611
+citation_completeness=1.0000
+reranker_degraded_reason=null
+```
+
+模型从仓库内被忽略的 `models/` 本地目录加载；运行时没有调用云
+Embedding 或远程 reranker API。上述时延是 Intel Mac CPU 的冷启动验收，
+不代表 Radeon ROCm 性能。隔离环境的精确版本和两个模型主权重 SHA256
+已记录在 `config/mac-bge-validated-versions.txt`。
+
 ```bash
 .venv/bin/python benchmarks/orchestrator.py
 ```
@@ -159,8 +203,8 @@ citation_completeness=1.0000
 合成案件结果：
 
 ```text
-interrupt_phase=79.370 ms
-resume_phase=364.800 ms
+interrupt_phase=84.820 ms
+resume_phase=420.113 ms
 context_before=26,707 estimated tokens
 context_after=18,997 estimated tokens
 context_reduction=28.87%
@@ -179,7 +223,7 @@ document_status=draft
 最终结果：
 
 ```text
-39 passed in 3.55s
+39 passed in 3.94s
 ```
 
 P0 自动验收已覆盖：
@@ -199,22 +243,22 @@ P0 自动验收已覆盖：
 
 ## 4. 失败、降级和限制
 
-1. 本机是 Python 3.14，且没有 BGE-M3 / bge-reranker-v2-m3 本地权重；
-   本次可重复验收使用 local hash embedding 和 heuristic reranker。
-   这是明确标记的降级，不访问云 Embedding API。Radeon Python 3.10 环境
-   的本地模型路径、CPU/GPU 设备参数和接口均已实现，下一步需要在目标实例
-   下载权重后重建索引并复测。
-2. 司法解释（一）的一个官方法院核验镜像在最终抓取时返回 HTTP 502。
+1. BGE-M3 与 bge-reranker-v2-m3 已在隔离的 Python 3.12 / Intel Mac CPU
+   环境完成真实本地验收；主项目 Python 3.14 环境仍只用于轻量自动测试。
+   Radeon Python 3.10/ROCm 需要使用同一模型目录重新记录 GPU 时延、显存
+   与并发，不能把本机 CPU 数据作为 AMD 优化结论。
+2. 两个本地模型目录合计约 6.4 GB，已被 `.gitignore` 排除，不进入提交。
+3. 司法解释（一）的一个官方法院核验镜像在最终抓取时返回 HTTP 502。
    主语料引用仍指向最高人民法院公报；其余 12 份通过在线核验。
-3. 本机测试有两个非阻断警告：
+4. 本机测试有两个非阻断警告：
    - LangChain Core 的 Pydantic V1 兼容层提示不支持 Python 3.14；
    - Starlette TestClient 提示未来迁移到 httpx2。
    Radeon 目标环境为已验证的 Python 3.10，不受第一项影响。
-4. 工作日工具当前排除周末，正式部署需接入中国法定节假日表，并由人工
+5. 工作日工具当前排除周末，正式部署需接入中国法定节假日表，并由人工
    核对送达时间和期限起算规则。
-5. 合成短案件上下文缩减为 28.87%；长案件收益需在下一阶段使用真实脱敏
+6. 合成短案件上下文缩减为 28.87%；长案件收益需在下一阶段使用真实脱敏
    压测集测量，不以当前数值代替目标实例结论。
-6. 法律快照只覆盖比赛主场景的相关条款，不替代完整法规库、鉴定或律师意见。
+7. 法律快照只覆盖比赛主场景的相关条款，不替代完整法规库、鉴定或律师意见。
 
 ## 5. 安全与仓库状态
 
@@ -230,7 +274,8 @@ P0 自动验收已覆盖：
 1. 在 Radeon 实例放置：
    - `/persistent/models/bge-m3`
    - `/persistent/models/bge-reranker-v2-m3`
-2. 设置 `.env` 中的 BGE provider、模型目录和设备，重建索引并记录
+2. 复制已下载的本地 BGE 目录或在目标实例重新下载，设置 `.env` 中的
+   provider、模型目录和设备；重建索引并记录 Radeon
    embedding/reranker 时延、显存和 Recall@4。
 3. 用现有 Liability/Vehicle/Rights Agent 的本地 Qwen3-VL 结构化输出
    替换当前可测试的确定性节点实现，保留同一 NodeResult 和 Verifier 契约。

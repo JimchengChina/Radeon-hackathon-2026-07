@@ -41,13 +41,25 @@ def main() -> int:
     parser.add_argument(
         "--output", type=Path, default=Path("benchmarks/reports/legal-retrieval.json")
     )
+    parser.add_argument(
+        "--embedding-provider",
+        choices=("bge", "hash"),
+        default="hash",
+        help="Local embedding implementation used to query the matching index.",
+    )
+    parser.add_argument(
+        "--reranker-provider",
+        choices=("bge", "heuristic"),
+        default="heuristic",
+        help="Local reranker implementation used for Top-10 to Top-4 ranking.",
+    )
     args = parser.parse_args()
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     retriever = build_retriever(
         corpus_path=args.corpus_db,
         qdrant_path=args.qdrant_path,
-        embedding_provider="hash",
-        reranker_provider="heuristic",
+        embedding_provider=args.embedding_provider,
+        reranker_provider=args.reranker_provider,
     )
     rows: list[dict[str, object]] = []
     reciprocal_ranks: list[float] = []
@@ -88,6 +100,7 @@ def main() -> int:
         "recall_at_4": sum(recalls) / len(recalls),
         "mrr": sum(reciprocal_ranks) / len(reciprocal_ranks),
         "citation_completeness": complete / max(1, total_citations),
+        "embedding_provider": retriever.vector_index.embedding.name,
         "reranker": retriever.reranker.name,
         "reranker_degraded_reason": retriever.reranker.degraded_reason,
         "rows": rows,
