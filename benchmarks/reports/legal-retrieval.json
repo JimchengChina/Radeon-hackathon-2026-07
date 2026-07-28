@@ -3,6 +3,7 @@
   "recall_at_4": 1.0,
   "mrr": 0.8333333333333334,
   "citation_completeness": 1.0,
+  "embedding_provider": "local-hash-fallback",
   "reranker": "heuristic-overlap",
   "reranker_degraded_reason": "BGE reranker not enabled in this runtime; deterministic overlap fallback",
   "rows": [

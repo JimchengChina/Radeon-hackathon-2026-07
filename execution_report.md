@@ -1,6 +1,6 @@
 # 法律 RAG、动态案件记忆与 Case Orchestrator 执行报告
 
-执行日期：2026-07-28（UTC+8）
+执行日期：2026-07-28；最终本机复验：2026-07-29（UTC+8）
 
 ## 1. 现有成果审计
 
@@ -203,8 +203,8 @@ Embedding 或远程 reranker API。上述时延是 Intel Mac CPU 的冷启动验
 合成案件结果：
 
 ```text
-interrupt_phase=84.820 ms
-resume_phase=420.113 ms
+interrupt_phase=101.621 ms
+resume_phase=480.271 ms
 context_before=26,707 estimated tokens
 context_after=18,997 estimated tokens
 context_reduction=28.87%
@@ -223,7 +223,7 @@ document_status=draft
 最终结果：
 
 ```text
-39 passed in 3.94s
+39 passed in 4.38s
 ```
 
 P0 自动验收已覆盖：
@@ -267,7 +267,12 @@ P0 自动验收已覆盖：
 - 案件、Qdrant、checkpoint、下载快照和 SQLite 运行数据均已忽略。
 - 依赖已精确锁定在 `requirements.lock` 和 `pyproject.toml`；
   Radeon 基础镜像版本继续由 `config/radeon-validated-versions.txt` 管理。
-- 未推送远程，未创建 PR。
+- Agent 开发仓库仍为独立本地仓库，尚未绑定或推送远程。
+- 已按比赛要求创建官方仓库 Fork：
+  `JimchengChina/Radeon-hackathon-2026-07`。
+- 已把独立提交分支 `submission/accident-rights-agent` 推送到该 Fork；
+  分支当前仅同步官方基线，尚未复制未英文化的 Agent 材料，也未创建 PR。
+- 最终 PR 只在英文项目说明、源码、演示材料和复现说明齐备后创建。
 
 ## 6. 下一阶段接口
 
