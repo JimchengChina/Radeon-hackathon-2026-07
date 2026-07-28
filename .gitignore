@@ -8,8 +8,11 @@ __pycache__/
 # Model and runtime data
 models/
 data/cases/
+data/checkpoints/
 data/smoke/generated/
 data/qdrant/
+data/laws/snapshots/
+data/laws/*.sqlite3
 artifacts/*.json
 artifacts/*.jsonl
 artifacts/*.log

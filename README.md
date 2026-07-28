@@ -2,11 +2,13 @@
 
 比赛版目标：在 AMD Radeon GPU + ROCm 上全流程本地运行的交通事故证据还原、责任分析与权益任务 Agent。
 
-当前仓库已完成两个阶段：
+当前仓库已完成三个阶段：
 
 1. AMD 环境核验、本地多模态模型服务、冒烟验证和基线性能；
 2. Case Intake、不可变原始文件、PDF/图片/短视频还原、Evidence Graph、
    本地 VLM 事实抽取、时间线、冲突检测与审计记录。
+3. 版本化法律 RAG、四层动态案件记忆、LangGraph 状态编排、SQLite
+   断点恢复、Verifier 与 Human Approval。
 
 核心模型调用必须指向 `http://127.0.0.1:8000/v1`，禁止使用公共
 Qwen、DeepSeek 或其他远程模型 API。
@@ -45,10 +47,17 @@ Qwen3-VL 已在四小时兼容性门内通过，因此没有切换到 Qwen2.5-VL
 
 ```text
 app/
+  graph/workflow.py               LangGraph 状态图与 SQLite 恢复
+  graph/verifier.py               引用、证据、一致性和风险语言校验
+  memory/                         四层记忆、事件日志与保护字段
   policy/local_only.py           本地端点强制器
+  rag/                            法律语料、Qdrant、混合检索与重排
+  schemas/                        Evidence/Legal/Memory/NodeResult 契约
 artifacts/                        环境、冒烟和性能记录（默认不提交）
 benchmarks/
   baseline.py                    流式基线性能脚本
+  legal_retrieval.py             12 问检索回归
+  orchestrator.py                中断恢复与上下文压缩基准
   reports/
 config/
   model.env.example              模型配置样例
@@ -57,6 +66,9 @@ docs/
   MODEL_DECISION.md              模型兼容性决策门
   RADEON_CLOUD_HANDOFF.md        登录、PVC 模板和实例启动接管清单
 scripts/
+  fetch_laws.py                  官方域名下载、标题和哈希核验
+  ingest_laws.py                 SQLite + Qdrant 持久索引构建
+  run_orchestrator_demo.sh       人为中断后恢复的一键演示
   environment_fingerprint.py     GPU/ROCm/Python/PyTorch/vLLM 环境指纹
   generate_smoke_frames.py       生成可复现的单图与8帧合成测试图
   model_gate.py                  四小时兼容性计时
@@ -68,6 +80,7 @@ scripts/
   verify_loopback_listener.py    无 ss 时从 /proc 验证监听地址
   verify_local_only.sh           扫描远程模型调用并检查监听地址
 tests/
+  rag/ memory/ graph/            新增模块单元与集成验收
 ```
 
 ## Case Intake 与证据还原
@@ -140,6 +153,157 @@ API 默认只监听 `127.0.0.1:8080`，拒绝 `0.0.0.0`。上传接口使用单�
 上述均为合成链路样例，只证明工程链路和证据引用，不代表真实事故识别
 准确率。合成视频中模型对简化车辆图形的类别描述并不总是准确，因此事实
 保持 `unverified`，后续必须经过冲突检查和人工核验。
+
+## 法律 RAG
+
+### 语料与版本策略
+
+`data/laws/source_manifest.json` 保存统一 schema 和条文级快照。文档和
+片段包括 `document_id`、标题、类型、发布机关、地域、版本、公布/生效/
+失效日期、状态、官方 URL、抓取时间、条/款/项、来源位置、原文和内容哈希。
+
+- 当前包含 13 份全国人大、政府部门、最高人民法院、公安标准和国家标准
+  官方来源材料，共 50 个条文级片段；
+- `scripts/fetch_laws.py` 只允许访问显式白名单中的官方域名，记录最终
+  URL、HTTP 状态、内容哈希和标题核验结果；
+- 现行与历史版本单独建记录；导入会拒绝同名现行版本的生效区间重叠；
+- 查询同时按 `status`、`effective_date`、`jurisdiction` 和
+  `document_type` 过滤；
+- 确定性法律结论没有 `LegalCitation` 时 schema 直接拒绝。
+
+官方页面核验：
+
+```bash
+.venv/bin/python scripts/fetch_laws.py
+```
+
+建立本地 SQLite 语料库和 Qdrant 持久索引：
+
+```bash
+EMBEDDING_PROVIDER=hash .venv/bin/python scripts/ingest_laws.py
+```
+
+上面的 `hash` 只用于无模型依赖的离线回归。Radeon/生产实例配置本地
+BGE-M3 后使用：
+
+```bash
+EMBEDDING_PROVIDER=bge \
+BGE_M3_MODEL_PATH=/persistent/models/bge-m3 \
+EMBEDDING_DEVICE=cpu \
+.venv/bin/python scripts/ingest_laws.py
+```
+
+PyTorch ROCm 环境也可以把设备改为 `cuda`；该名称是 PyTorch 对 ROCm
+设备沿用的接口。Embedding 和 reranker 都拒绝远程模型 ID，只接受本地目录。
+检索先融合 BM25 与 dense Top-10，再由本地
+`bge-reranker-v2-m3` 重排到 Top-4。未配置 reranker 时使用可复现的
+启发式插件，并在结果中返回 `degraded_reason`。
+
+运行法律检索与 12 问回归：
+
+```bash
+EMBEDDING_PROVIDER=hash RERANKER_PROVIDER=heuristic \
+  .venv/bin/python -m app.cli legal-search "事故认定复核期限"
+.venv/bin/python benchmarks/legal_retrieval.py
+```
+
+当前依赖轻量本地回归结果：
+
+| 指标 | 结果 |
+|---|---:|
+| Recall@4 | 1.0000 |
+| MRR | 0.8333 |
+| 引用完整率 | 1.0000 |
+
+## 动态案件记忆
+
+四层记忆共享现有每案 SQLite，不改变 Evidence Graph：
+
+1. `Evidence Memory`：原始文件和 Evidence Node 只读，不做有损压缩；
+2. `Fact Memory`：事实状态投影与追加式迁移事件；
+3. `Working Memory`：每个节点只保存当前任务相关上下文和 token 指标；
+4. `Case Capsule`：严格 JSON Schema、版本递增、禁止覆盖旧版本。
+
+事实状态只允许在 `unverified / confirmed / disputed / rejected` 间按状态机
+迁移，每次记录 actor、UTC 时间、理由和事件版本。ProtectedField 会保护
+日期、期限、金额、责任比例、车辆标识、当事人角色、Evidence/Fact/Law ID、
+法律版本和人工审批状态。上下文选择前后集合不一致时抛出错误并阻断节点。
+
+## Case Orchestrator
+
+```mermaid
+flowchart LR
+    A["intake_complete"] --> B["evidence_ready"]
+    B --> C["legal_retrieval"]
+    C --> D["vehicle_nature"]
+    D --> E["liability"]
+    E --> F["rights_workflow"]
+    F --> G["verifier"]
+    G --> H["human_approval"]
+    B -. "missing_evidence" .-> X["分支处理"]
+    C -. "legal_conflict" .-> X
+    D -. "low_confidence" .-> X
+    E -. "node_failed" .-> X
+    X --> G
+```
+
+每个节点返回统一 `NodeResult`：状态、起止时间、输入哈希、输出、警告、
+错误、重试次数和耗时。schema/JSON 错误只修复并重试一次；超时和其他
+异常写入明确失败状态。`case_id/thread_id` 是 SQLite 检查点恢复键。
+恢复只从下一节点继续，不重复已完成的证据解析。
+
+对现有案件运行、查看状态与恢复：
+
+```bash
+.venv/bin/python -m app.cli orchestrate CASE-DEMO-001 \
+  --thread-id THREAD-DEMO-001 --interrupt-after evidence_ready
+.venv/bin/python -m app.cli workflow-status THREAD-DEMO-001
+.venv/bin/python -m app.cli resume THREAD-DEMO-001
+```
+
+一键创建纯合成案件、暂停、查看检查点并恢复：
+
+```bash
+bash scripts/run_orchestrator_demo.sh
+```
+
+API 对应提供：
+
+```text
+POST /cases/{case_id}/workflow
+GET  /workflows/{thread_id}
+POST /workflows/{thread_id}/resume
+```
+
+Verifier 检查 Evidence ID、法律引用有效期、车辆属性与赔偿路径、责任与
+事实相容性、无证据确定性断言和保护字段。人工批准前，权益任务与文书只能
+保持 `draft`，不得出现“已提交”或“已发送”。
+
+## 安装与测试
+
+Radeon Cloud 以 `config/radeon-validated-versions.txt` 为基础环境指纹。
+本阶段直接依赖已精确锁定在 `requirements.lock` 和 `pyproject.toml`。
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.lock
+.venv/bin/pytest -q
+.venv/bin/python benchmarks/orchestrator.py
+```
+
+本地 BGE 模型只在需要构建生产索引时加载。测试不访问云 Embedding API，
+也不需要启动 vLLM。
+
+### 已知限制
+
+- 当前 Mac 验收未持有 BGE-M3 和 bge-reranker-v2-m3 本地权重，因此性能
+  报告明确标记为 hash embedding + heuristic reranker 降级；Radeon 参数
+  和本地模型路径接口已保留，需在目标实例复测质量与时延；
+- 合成案件规模较小，上下文压缩比例不能代表长案件收益；
+- 工作日计算排除周末，但正式部署前仍需接入法定节假日表并核验送达规则；
+- 法律快照仅覆盖比赛主场景相关条款，不代替完整法律数据库或律师审核；
+- 车辆技术参数超标不自动等同于机动车属性，最终结论仍需登记、鉴定、
+  产品属性和当地管理规则共同支持。
 
 ## 在 Radeon Cloud GPU 实例上执行
 

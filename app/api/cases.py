@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -14,10 +15,18 @@ except ImportError:  # keep the evidence core importable without the API extra
 from app.agents.intake import assess_intake
 from app.evidence.pipeline import EvidenceReconstructionPipeline
 from app.evidence.workspace import CaseWorkspace, DEFAULT_MAX_BYTES
+from app.graph.workflow import CaseOrchestrator
+from app.rag.service import build_retriever
 from app.schemas.evidence import SourceRole
 
 
-def create_app(case_root: Path | str = Path("data/cases")):
+def create_app(
+    case_root: Path | str = Path("data/cases"),
+    *,
+    checkpoint_path: Path | str | None = None,
+    legal_corpus_path: Path | str | None = None,
+    qdrant_path: Path | str | None = None,
+):
     try:
         from fastapi import FastAPI, HTTPException
         from fastapi.concurrency import run_in_threadpool
@@ -125,5 +134,74 @@ def create_app(case_root: Path | str = Path("data/cases")):
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    def with_orchestrator():
+        retriever = build_retriever(
+            corpus_path=legal_corpus_path, qdrant_path=qdrant_path
+        )
+        orchestrator = CaseOrchestrator(
+            workspace=workspace,
+            retriever=retriever,
+            checkpoint_path=checkpoint_path
+            or os.getenv(
+                "ORCHESTRATOR_CHECKPOINT_DB",
+                "data/checkpoints/orchestrator.sqlite3",
+            ),
+        )
+        return retriever, orchestrator
+
+    @app.post("/cases/{case_id}/workflow")
+    async def run_workflow(
+        case_id: str,
+        thread_id: str | None = None,
+        interrupt_after: str | None = None,
+    ):
+        retriever = orchestrator = None
+        try:
+            workspace.store(case_id)
+            retriever, orchestrator = with_orchestrator()
+            return await run_in_threadpool(
+                orchestrator.run,
+                case_id,
+                thread_id=thread_id,
+                interrupt_after=interrupt_after,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        finally:
+            if orchestrator:
+                orchestrator.close()
+            if retriever:
+                retriever.close()
+
+    @app.post("/workflows/{thread_id}/resume")
+    async def resume_workflow(thread_id: str):
+        retriever = orchestrator = None
+        try:
+            retriever, orchestrator = with_orchestrator()
+            return await run_in_threadpool(orchestrator.resume, thread_id)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        finally:
+            if orchestrator:
+                orchestrator.close()
+            if retriever:
+                retriever.close()
+
+    @app.get("/workflows/{thread_id}")
+    async def workflow_status(thread_id: str):
+        retriever = orchestrator = None
+        try:
+            retriever, orchestrator = with_orchestrator()
+            return await run_in_threadpool(orchestrator.status, thread_id)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        finally:
+            if orchestrator:
+                orchestrator.close()
+            if retriever:
+                retriever.close()
 
     return app

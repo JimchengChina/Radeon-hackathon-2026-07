@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from app.agents.intake import assess_intake
 from app.evidence.pipeline import EvidenceReconstructionPipeline
 from app.evidence.workspace import CaseWorkspace
+from app.graph.workflow import CaseOrchestrator
+from app.rag.service import build_retriever
 from app.schemas.evidence import SourceRole
 
 
@@ -45,6 +48,45 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("case_id")
     export.add_argument("--output", type=Path)
 
+    legal_search = subparsers.add_parser("legal-search")
+    legal_search.add_argument("query")
+    legal_search.add_argument("--top-k", type=int, default=4)
+
+    orchestrate = subparsers.add_parser("orchestrate")
+    orchestrate.add_argument("case_id")
+    orchestrate.add_argument("--thread-id")
+    orchestrate.add_argument(
+        "--interrupt-after",
+        choices=[
+            "intake_complete",
+            "evidence_ready",
+            "legal_retrieval",
+            "vehicle_nature",
+            "liability",
+            "rights_workflow",
+            "verifier",
+        ],
+    )
+    orchestrate.add_argument("--simulate-json-error-at")
+
+    resume = subparsers.add_parser("resume")
+    resume.add_argument("thread_id")
+
+    workflow_status = subparsers.add_parser("workflow-status")
+    workflow_status.add_argument("thread_id")
+
+    for workflow_parser in (orchestrate, resume, workflow_status):
+        workflow_parser.add_argument(
+            "--checkpoint-path",
+            type=Path,
+            default=Path(
+                os.getenv(
+                    "ORCHESTRATOR_CHECKPOINT_DB",
+                    "data/checkpoints/orchestrator.sqlite3",
+                )
+            ),
+        )
+
     args = parser.parse_args(argv)
     workspace = CaseWorkspace(args.case_root)
     try:
@@ -67,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             _print(summary.to_dict())
             return 0 if summary.status == "passed" else 2
-        else:
+        elif args.command == "export":
             store = workspace.store(args.case_id)
             payload = store.export_case(args.case_id)
             if args.output:
@@ -79,6 +121,47 @@ def main(argv: list[str] | None = None) -> int:
                 _print({"case_id": args.case_id, "output": str(args.output.resolve())})
             else:
                 _print(payload)
+        elif args.command == "legal-search":
+            retriever = build_retriever()
+            try:
+                _print(
+                    {
+                        "query": args.query,
+                        "citations": [
+                            item.model_dump(mode="json")
+                            for item in retriever.citations(
+                                args.query, top_k=args.top_k, candidate_k=10
+                            )
+                        ],
+                        "reranker": retriever.reranker.name,
+                        "degraded_reason": retriever.reranker.degraded_reason,
+                    }
+                )
+            finally:
+                retriever.close()
+        else:
+            retriever = build_retriever()
+            orchestrator = CaseOrchestrator(
+                workspace=workspace,
+                retriever=retriever,
+                checkpoint_path=args.checkpoint_path,
+            )
+            try:
+                if args.command == "orchestrate":
+                    payload = orchestrator.run(
+                        args.case_id,
+                        thread_id=args.thread_id,
+                        interrupt_after=args.interrupt_after,
+                        simulate_json_error_at=args.simulate_json_error_at,
+                    )
+                    _print(payload)
+                elif args.command == "resume":
+                    _print(orchestrator.resume(args.thread_id))
+                else:
+                    _print(orchestrator.status(args.thread_id))
+            finally:
+                orchestrator.close()
+                retriever.close()
     except Exception as exc:
         _print(
             {
