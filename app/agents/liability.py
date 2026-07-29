@@ -42,7 +42,11 @@ class BehaviorRule:
     category: str
     display_name: str
     fact_keywords: tuple[str, ...]
-    law_keywords: tuple[str, ...]
+    violation_markers: tuple[str, ...]
+    compliance_markers: tuple[str, ...]
+    excluded_markers: tuple[str, ...]
+    motor_law_refs: tuple[tuple[str, str], ...]
+    two_wheeler_law_refs: tuple[tuple[str, str], ...]
     causal_role: CausalRole
     base_strength: float
 
@@ -52,7 +56,11 @@ BEHAVIOR_RULES = (
         "travel_direction",
         "通行方向",
         ("行驶方向", "驶入方向", "由支路进入", "由主路进入"),
-        ("行驶", "路口", "通行"),
+        ("违反通行方向", "错误方向"),
+        ("按通行方向",),
+        (),
+        (),
+        (),
         CausalRole.CONDITIONAL,
         0.35,
     ),
@@ -60,7 +68,11 @@ BEHAVIOR_RULES = (
         "lane_usage",
         "车道使用",
         ("机动车道", "非机动车道", "占道", "车道"),
-        ("机动车道", "非机动车", "通行"),
+        ("违法占道", "占用对向车道", "驶入对向车道"),
+        ("在本车道", "按车道行驶"),
+        (),
+        (),
+        (),
         CausalRole.SECONDARY,
         0.45,
     ),
@@ -68,7 +80,11 @@ BEHAVIOR_RULES = (
         "traffic_control",
         "信号灯/标志",
         ("闯红灯", "信号灯", "交通标志", "标线", "停止信号"),
-        ("信号灯", "交通标志", "标线", "停止信号"),
+        ("闯红灯", "违反停止信号", "违反信号", "未按信号"),
+        ("遵守信号", "绿灯通行"),
+        (),
+        (),
+        (("CN-REG-RTSA-IMPLEMENTATION-2017", "第六十八条"),),
         CausalRole.TRIGGERING,
         0.85,
     ),
@@ -76,7 +92,14 @@ BEHAVIOR_RULES = (
         "right_of_way",
         "让行义务",
         ("未让行", "让行", "优先通行", "转弯", "直行", "右方来车"),
-        ("让", "优先通行", "转弯", "直行", "右方道路"),
+        ("未让行", "未让", "未停车瞭望"),
+        ("已让行", "停车瞭望"),
+        (),
+        (("CN-REG-RTSA-IMPLEMENTATION-2017", "第五十二条"),),
+        (
+            ("CN-REG-RTSA-IMPLEMENTATION-2017", "第六十八条"),
+            ("CN-REG-RTSA-IMPLEMENTATION-2017", "第六十九条"),
+        ),
         CausalRole.PRIMARY,
         0.75,
     ),
@@ -84,7 +107,11 @@ BEHAVIOR_RULES = (
         "speed",
         "速度",
         ("超速", "车速", "速度", "时速"),
-        ("车速", "速度"),
+        ("超速", "超过限速", "速度过快"),
+        ("未超速", "速度正常"),
+        ("设计车速", "额定"),
+        (),
+        (),
         CausalRole.PRIMARY,
         0.65,
     ),
@@ -92,7 +119,11 @@ BEHAVIOR_RULES = (
         "observation",
         "观察注意",
         ("未充分观察", "疏于观察", "未注意", "瞭望", "观察"),
-        ("观察", "注意义务", "瞭望"),
+        ("未充分观察", "疏于观察", "未注意", "未瞭望"),
+        ("充分观察", "已观察", "停车瞭望"),
+        (),
+        (("CN-REG-RTSA-IMPLEMENTATION-2017", "第五十二条"),),
+        (("CN-REG-RTSA-IMPLEMENTATION-2017", "第六十九条"),),
         CausalRole.SECONDARY,
         0.55,
     ),
@@ -100,7 +131,11 @@ BEHAVIOR_RULES = (
         "braking_avoidance",
         "制动避让",
         ("未制动", "制动", "刹车", "避让", "转向避让"),
-        ("避免", "制动", "注意义务"),
+        ("未制动", "未刹车", "未避让", "未采取制动", "未采取避让"),
+        ("已制动", "采取制动", "及时制动", "已避让"),
+        (),
+        (),
+        (),
         CausalRole.SECONDARY,
         0.55,
     ),
@@ -108,7 +143,11 @@ BEHAVIOR_RULES = (
         "wrong_way",
         "逆行",
         ("逆行", "反向行驶"),
-        ("逆行", "通行方向"),
+        ("逆行", "反向行驶"),
+        ("顺向行驶",),
+        (),
+        (),
+        (),
         CausalRole.TRIGGERING,
         0.80,
     ),
@@ -116,7 +155,11 @@ BEHAVIOR_RULES = (
         "crossing",
         "横穿",
         ("横穿", "突然驶入", "穿越道路"),
-        ("横穿", "让行", "道路通行"),
+        ("横穿", "突然驶入", "穿越道路"),
+        (),
+        (),
+        (),
+        (),
         CausalRole.TRIGGERING,
         0.78,
     ),
@@ -124,7 +167,11 @@ BEHAVIOR_RULES = (
         "illegal_passenger",
         "违法载人",
         ("违法载人", "搭载", "乘坐人数", "载人"),
-        ("载人", "乘坐"),
+        ("违法载人", "超员"),
+        ("未载人", "核载范围内"),
+        (),
+        (),
+        (),
         CausalRole.CONDITIONAL,
         0.20,
     ),
@@ -132,7 +179,11 @@ BEHAVIOR_RULES = (
         "night_lighting",
         "夜间照明",
         ("夜间", "未开灯", "照明", "车灯"),
-        ("夜间", "照明", "灯光"),
+        ("夜间未开灯", "未开灯", "灯光不合格"),
+        ("已开灯", "照明正常"),
+        (),
+        (),
+        (),
         CausalRole.CONDITIONAL,
         0.35,
     ),
@@ -140,7 +191,11 @@ BEHAVIOR_RULES = (
         "modification",
         "改装",
         ("改装", "解除限速", "剪线提速", "更换控制器", "加装电池"),
-        ("改装", "防篡改", "产品一致性"),
+        ("改装", "解除限速", "剪线提速", "更换控制器", "加装电池"),
+        ("未改装", "原厂状态"),
+        (),
+        (),
+        (),
         CausalRole.CONDITIONAL,
         0.25,
     ),
@@ -281,26 +336,37 @@ class LiabilityAgent:
                         keyword in _fact_text(item) for keyword in rule.fact_keywords
                     )
                 ]
-                relevant_citations = _citations_for_rule(rule, citations)
+                violating = [
+                    item
+                    for item in matching
+                    if _behavior_fact_status(rule, item) == "violation"
+                ]
+                compliant = [
+                    item
+                    for item in matching
+                    if _behavior_fact_status(rule, item) == "compliant"
+                ]
+                active_facts = violating or compliant
+                relevant_citations = _citations_for_rule(rule, citations, party)
                 fact_ids = sorted(
-                    {str(item["fact_id"]) for item in matching if item.get("fact_id")}
+                    {
+                        str(item["fact_id"])
+                        for item in active_facts
+                        if item.get("fact_id")
+                    }
                 )
                 evidence_ids = sorted(
                     {
                         str(node_id)
-                        for item in matching
+                        for item in active_facts
                         for node_id in item.get("source_node_ids", [])
                     }
                 )
-                if not matching:
-                    status = ViolationStatus.UNKNOWN
-                    confidence = 0.0
-                    behavior = f"未发现可核验的{rule.display_name}事实"
-                else:
+                if violating:
                     all_confirmed = all(
                         str(item.get("status")) in {"verified", "confirmed"}
                         and str(item.get("fact_id")) not in disputed_ids
-                        for item in matching
+                        for item in violating
                     )
                     status = (
                         ViolationStatus.CONFIRMED
@@ -308,16 +374,34 @@ class LiabilityAgent:
                         else ViolationStatus.POSSIBLE
                     )
                     base_confidence = sum(
-                        float(item.get("confidence", 0.0)) for item in matching
-                    ) / len(matching)
+                        float(item.get("confidence", 0.0)) for item in violating
+                    ) / len(violating)
                     confidence = (
                         min(base_confidence, 0.95)
                         if status is ViolationStatus.CONFIRMED
                         else min(base_confidence, 0.69)
                     )
                     behavior = "；".join(
-                        str(item.get("statement", "")) for item in matching[:3]
+                        str(item.get("statement", "")) for item in violating[:3]
                     )
+                elif compliant:
+                    status = ViolationStatus.REFUTED
+                    confidence = min(
+                        sum(
+                            float(item.get("confidence", 0.0))
+                            for item in compliant
+                        )
+                        / len(compliant),
+                        0.95,
+                    )
+                    behavior = "；".join(
+                        str(item.get("statement", "")) for item in compliant[:3]
+                    )
+                    relevant_citations = []
+                else:
+                    status = ViolationStatus.UNKNOWN
+                    confidence = 0.0
+                    behavior = f"未发现可核验的{rule.display_name}事实"
                 findings.append(
                     ViolationFinding(
                         behavior_id=f"VIO-{party.value.upper()}-{rule.category.upper()}",
@@ -801,24 +885,32 @@ def _infer_party(fact: dict[str, Any]) -> Party:
     return Party.UNKNOWN
 
 
+def _behavior_fact_status(rule: BehaviorRule, fact: dict[str, Any]) -> str:
+    text = _fact_text(fact)
+    if any(marker in text for marker in rule.excluded_markers):
+        return "neutral"
+    if any(marker in text for marker in rule.compliance_markers):
+        return "compliant"
+    if any(marker in text for marker in rule.violation_markers):
+        return "violation"
+    return "neutral"
+
+
 def _citations_for_rule(
-    rule: BehaviorRule, citations: list[LegalCitation]
+    rule: BehaviorRule,
+    citations: list[LegalCitation],
+    party: Party,
 ) -> list[LegalCitation]:
-    result = []
-    for citation in citations:
-        if citation.document_id not in LIABILITY_LEGAL_DOCUMENTS:
-            continue
-        haystack = " ".join(
-            (
-                citation.title,
-                citation.article_no or "",
-                citation.quote,
-                citation.page_or_location,
-            )
-        )
-        if any(keyword in haystack for keyword in rule.law_keywords):
-            result.append(citation)
-    return result[:3]
+    refs = (
+        rule.motor_law_refs
+        if party is Party.MOTOR_VEHICLE
+        else rule.two_wheeler_law_refs
+    )
+    return [
+        citation
+        for citation in citations
+        if (citation.document_id, citation.article_no or "") in refs
+    ][:3]
 
 
 def _softmax(values: list[float], *, temperature: float) -> list[float]:

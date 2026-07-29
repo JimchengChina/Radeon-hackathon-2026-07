@@ -66,8 +66,23 @@ def test_liability_outputs_matrices_hypotheses_and_three_separate_objects(
         for item in result.violation_matrix
         if item.category == "wrong_way" and item.party.value == "two_wheeler"
     )
-    assert wrong_way.status is ViolationStatus.CONFIRMED
-    assert wrong_way.fact_ids and wrong_way.evidence_ids and wrong_way.law_citations
+    assert wrong_way.status is ViolationStatus.POSSIBLE
+    assert wrong_way.fact_ids and wrong_way.evidence_ids
+    assert not wrong_way.law_citations
+    right_of_way = next(
+        item
+        for item in result.violation_matrix
+        if item.category == "right_of_way" and item.party.value == "two_wheeler"
+    )
+    assert right_of_way.status is ViolationStatus.CONFIRMED
+    assert right_of_way.law_citations
+    braking = next(
+        item
+        for item in result.violation_matrix
+        if item.category == "braking_avoidance"
+        and item.party.value == "motor_vehicle"
+    )
+    assert braking.status is ViolationStatus.REFUTED
     assert result.causation_matrix
     assert len(result.liability_hypotheses) == 3
     assert abs(sum(result.responsibility_probabilities.values()) - 1.0) < 1e-6
@@ -81,6 +96,40 @@ def test_liability_outputs_matrices_hypotheses_and_three_separate_objects(
     assert result.insurance_payment_estimate.status == "insufficient_data"
     assert result.insurance_payment_estimate.estimated_amount is None
     assert result.uncertainty.unique_conclusion_blocked is False
+
+
+def test_vehicle_design_speed_is_not_treated_as_accident_speed_violation(
+    legal_retriever,
+):
+    facts = _complete_facts() + [
+        _fact(
+            9,
+            "两轮车辆",
+            "最高设计车速",
+            "25 km/h",
+            "两轮车辆最高设计车速为25 km/h",
+        )
+    ]
+    citations = _citations(legal_retriever)
+    vehicle = VehicleNatureAgent().run(
+        facts=facts,
+        legal_citations=citations,
+        conflicts=[],
+    )
+    result = LiabilityAgent().run(
+        facts=facts,
+        legal_citations=citations,
+        vehicle_nature=vehicle,
+        conflicts=[],
+    )
+    speed = next(
+        item
+        for item in result.violation_matrix
+        if item.category == "speed" and item.party.value == "two_wheeler"
+    )
+    assert speed.status is ViolationStatus.UNKNOWN
+    assert not speed.fact_ids
+    assert not speed.law_citations
 
 
 def test_missing_key_evidence_blocks_unique_responsibility(legal_retriever):

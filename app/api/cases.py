@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +14,16 @@ except ImportError:  # keep the evidence core importable without the API extra
     Request = Any  # type: ignore[misc,assignment]
 
 from app.agents.intake import assess_intake
+from app.demo.business_cases import (
+    list_experience_scenarios,
+    seed_experience_case,
+)
 from app.evidence.pipeline import EvidenceReconstructionPipeline
 from app.evidence.workspace import CaseWorkspace, DEFAULT_MAX_BYTES
 from app.graph.workflow import CaseOrchestrator
 from app.rag.service import build_retriever
 from app.schemas.evidence import SourceRole
+from app.ui.experience import experience_page
 
 
 def create_app(
@@ -30,6 +36,7 @@ def create_app(
     try:
         from fastapi import FastAPI, HTTPException
         from fastapi.concurrency import run_in_threadpool
+        from fastapi.responses import HTMLResponse
     except ImportError as exc:
         raise RuntimeError(
             "FastAPI is optional. Install the project 'api' extra."
@@ -41,6 +48,15 @@ def create_app(
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok", "model_policy": "loopback-only"}
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    @app.get("/experience", response_class=HTMLResponse, include_in_schema=False)
+    async def experience():
+        return experience_page()
+
+    @app.get("/experience/scenarios", include_in_schema=False)
+    async def experience_scenarios():
+        return list_experience_scenarios()
 
     @app.post("/cases")
     async def create_case(request: Request):
@@ -149,6 +165,39 @@ def create_app(
             ),
         )
         return retriever, orchestrator
+
+    @app.post("/experience/run/{scenario_id}", include_in_schema=False)
+    async def run_experience(scenario_id: str):
+        retriever = orchestrator = None
+        try:
+            case_id, scenario = await run_in_threadpool(
+                seed_experience_case, workspace, scenario_id
+            )
+            thread_id = (
+                f"THREAD-EXP-{scenario.short_label}-"
+                f"{uuid.uuid4().hex[:8].upper()}"
+            )
+            retriever, orchestrator = with_orchestrator()
+            result = await run_in_threadpool(
+                orchestrator.run,
+                case_id,
+                thread_id=thread_id,
+            )
+            result["experience"] = {
+                **scenario.public_summary(),
+                "synthetic": True,
+                "thread_id": thread_id,
+            }
+            return result
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        finally:
+            if orchestrator:
+                orchestrator.close()
+            if retriever:
+                retriever.close()
 
     @app.post("/cases/{case_id}/workflow")
     async def run_workflow(

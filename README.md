@@ -312,6 +312,25 @@ Verifier 检查 Evidence ID、法律引用有效期、车辆属性与赔偿路�
 事实相容性、无证据确定性断言和保护字段。人工批准前，权益任务与文书只能
 保持 `draft`，不得出现“已提交”或“已发送”。
 
+### 本地三 Agent 体验面板
+
+无需 Radeon 实例或远程模型即可体验当前确定性业务逻辑：
+
+```bash
+.venv/bin/python -m uvicorn app.api.main:app \
+  --host 127.0.0.1 --port 8080
+```
+
+浏览器打开 `http://127.0.0.1:8080/experience`。面板内置三个纯合成案件：
+
+- Demo A：材料较完整，可形成受限定的车辆属性判断与责任排序；
+- Demo B：只有明显超标参数但缺少登记、鉴定，不能直接定性为机动车；
+- Demo C：登记与轨迹材料冲突，车辆属性进入 disputed 并阻断唯一责任结论。
+
+每次点击都会创建新的本地案件，并真实经过 Case Intake、法律 RAG、
+Vehicle Nature、Liability、Verifier 和 Human Approval 节点。体验数据不
+重新执行 OCR/视频解析，不访问公共 Qwen、DeepSeek 或其他公网模型 API。
+
 ## 三类业务 Agent（AGT-01 至 AGT-08）
 
 业务 Agent 不重新解析原始材料。它们共享同一 `CaseState`、Evidence

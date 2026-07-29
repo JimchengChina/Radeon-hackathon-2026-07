@@ -221,7 +221,33 @@ The validated Radeon target remains Python 3.10.
    limits, terms, loss data, exemptions, and prior payments are complete.
 6. Rights Workflow remains the existing placeholder and Human Approval gate.
 
-## 10. Rights Workflow handoff
+## 10. Local experience addendum
+
+A loopback-only experience panel is available at `/experience`. It creates a
+fresh synthetic case per run and executes all three business agents through the
+existing graph, Verifier, and Human Approval node. Demo A/B/C cover complete,
+insufficient, and conflicting evidence.
+
+Browser acceptance confirmed:
+
+- Demo A reaches Human Approval with Verifier passed;
+- Demo B treats technical non-compliance as suspected rather than automatic
+  motor-vehicle classification and blocks a unique liability conclusion;
+- Demo C lowers confidence, marks vehicle nature disputed, and blocks a unique
+  liability conclusion;
+- compliant design speed is excluded from accident-speed violations;
+- affirmative braking evidence is marked refuted rather than confirmed as a
+  violation;
+- no browser console errors were observed.
+
+Liability-law selection now uses explicit document/article mappings for
+confirmed findings. Keyword-only legal matching no longer upgrades unrelated
+facts to confirmed violations.
+
+Current local acceptance: Ruff passed, Mypy passed, compileall passed, and
+`63 passed, 2 non-blocking environment warnings`.
+
+## 11. Rights Workflow handoff
 
 The next phase should consume:
 
