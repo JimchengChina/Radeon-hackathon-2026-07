@@ -19,6 +19,8 @@ def citation_complete(citation: dict[str, object]) -> bool:
         "effective_date",
         "source_id",
         "source_url",
+        "text_source_url",
+        "quote_type",
         "quote",
         "retrieval_score",
     }

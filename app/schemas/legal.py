@@ -35,6 +35,12 @@ class LegalDocumentType(str, Enum):
     OFFICIAL_CASE = "official_case"
 
 
+class LegalQuoteType(str, Enum):
+    """Only verbatim official-source excerpts may enter the legal index."""
+
+    VERBATIM_EXCERPT = "verbatim_excerpt"
+
+
 class LegalDocument(BaseModel):
     """A source-level record before article-aware chunking."""
 
@@ -51,6 +57,7 @@ class LegalDocument(BaseModel):
     expiry_date: date | None = None
     status: LegalStatus
     source_url: HttpUrl
+    text_source_url: HttpUrl
     retrieved_at: datetime
     raw_path: str
     expected_title: str
@@ -79,11 +86,13 @@ class LegalChunk(BaseModel):
     expiry_date: date | None = None
     status: LegalStatus
     source_url: HttpUrl
+    text_source_url: HttpUrl
     retrieved_at: datetime
     article_no: str | None = None
     paragraph_no: str | None = None
     item_no: str | None = None
     page_or_location: str
+    quote_type: LegalQuoteType
     text: str = Field(min_length=2)
     content_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     source_id: str
@@ -98,6 +107,8 @@ class LegalChunk(BaseModel):
         paragraph_no: str | None,
         item_no: str | None,
         page_or_location: str,
+        quote_type: LegalQuoteType,
+        text_source_url: HttpUrl | str | None = None,
     ) -> "LegalChunk":
         normalized = " ".join(text.split())
         digest_payload = "\n".join(
@@ -113,12 +124,19 @@ class LegalChunk(BaseModel):
         digest = hashlib.sha256(digest_payload.encode("utf-8")).hexdigest()
         return cls(
             **document.model_dump(
-                exclude={"raw_path", "expected_title", "content_hash"}
+                exclude={
+                    "raw_path",
+                    "expected_title",
+                    "content_hash",
+                    "text_source_url",
+                }
             ),
             article_no=article_no,
             paragraph_no=paragraph_no,
             item_no=item_no,
             page_or_location=page_or_location,
+            quote_type=quote_type,
+            text_source_url=text_source_url or document.text_source_url,
             text=normalized,
             content_hash=digest,
             source_id=f"LAW-{digest[:20].upper()}",
@@ -127,6 +145,7 @@ class LegalChunk(BaseModel):
     def qdrant_payload(self) -> dict[str, Any]:
         payload = self.model_dump(mode="json")
         payload["source_url"] = str(self.source_url)
+        payload["text_source_url"] = str(self.text_source_url)
         return payload
 
 
@@ -145,6 +164,8 @@ class LegalCitation(BaseModel):
     status: LegalStatus
     source_id: str
     source_url: HttpUrl
+    text_source_url: HttpUrl
+    quote_type: LegalQuoteType
     quote: str = Field(min_length=2, max_length=800)
     retrieval_score: float
     document_id: str
@@ -166,6 +187,8 @@ class LegalCitation(BaseModel):
             status=chunk.status,
             source_id=chunk.source_id,
             source_url=chunk.source_url,
+            text_source_url=chunk.text_source_url,
+            quote_type=chunk.quote_type,
             quote=chunk.text[:800],
             retrieval_score=retrieval_score,
             document_id=chunk.document_id,

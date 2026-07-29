@@ -13,6 +13,7 @@ data/smoke/generated/
 data/qdrant/
 data/laws/snapshots/
 data/laws/*.sqlite3
+data/laws/quote_audit.json
 artifacts/*.json
 artifacts/*.jsonl
 artifacts/*.log

@@ -3,6 +3,8 @@
   "official_allowlist": [
     "flk.npc.gov.cn",
     "gongbao.court.gov.cn",
+    "gxj.ankang.gov.cn",
+    "jjzd.yiyang.gov.cn",
     "jtgl.beijing.gov.cn",
     "openstd.samr.gov.cn",
     "std.samr.gov.cn",
@@ -11,12 +13,13 @@
     "www.moj.gov.cn",
     "www.samr.gov.cn",
     "www.sdcourt.gov.cn",
+    "www.ym.gov.cn",
     "xzfg.moj.gov.cn",
     "ywtb.mps.gov.cn"
   ],
   "total": 13,
   "verified": 12,
-  "minimum_verified": 10,
+  "minimum_verified": 13,
   "results": [
     {
       "document_id": "CN-LAW-RTSA-2021",
@@ -43,7 +46,7 @@
       "final_url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=75",
       "content_type": "text/html;charset=UTF-8",
       "size_bytes": 116851,
-      "sha256": "6e6c6ff20e4be1bf2cb5ee08bce583aa59d878b134670fb8eccc4ccb6f1a9b2f",
+      "sha256": "50fcf96f4d1a41f6a0081951170fe7bfb101d9edd8b0dff330f14f7ae949bae5",
       "snapshot": "data/laws/snapshots/CN-REG-RTSA-IMPLEMENTATION-2017.html"
     },
     {
@@ -77,10 +80,16 @@
     {
       "document_id": "CN-JI-TRAFFIC-DAMAGE-I-2020",
       "source_url": "https://gongbao.court.gov.cn/Details/21aeef533e6eeec5c8dd9b8bd552db.html",
-      "verification_url": "https://www.sdcourt.gov.cn/lccpfy/371231/371165/6971308/index.html",
+      "verification_url": "https://www.court.gov.cn/zixun/xiangqing/282621.html",
       "expected_title": "最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释",
-      "verified": false,
-      "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'https://www.sdcourt.gov.cn/lccpfy/371231/371165/6971308/index.html'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502"
+      "verified": true,
+      "title_found": true,
+      "http_status": 200,
+      "final_url": "https://www.court.gov.cn/zixun/xiangqing/282621.html",
+      "content_type": "text/html; charset=utf-8",
+      "size_bytes": 327256,
+      "sha256": "5b29f0fa9f83cc17dedfe48001a669dd898939cd4295a0eb4242f0c16eabfe0f",
+      "snapshot": "data/laws/snapshots/CN-JI-TRAFFIC-DAMAGE-I-2020.html"
     },
     {
       "document_id": "CN-JI-TRAFFIC-DAMAGE-II-2026",
@@ -107,50 +116,44 @@
       "final_url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=162",
       "content_type": "text/html;charset=UTF-8",
       "size_bytes": 63018,
-      "sha256": "e606d28f3b57a1af8022a542de91f5ab6139e32ed62569ce11672af3a07383f8",
+      "sha256": "074c08de7ad46dec38c82c3dc48813dbc7d96e5e77a6524218ae219f1ce638fb",
       "snapshot": "data/laws/snapshots/CN-REG-CALI-2019.html"
     },
     {
       "document_id": "CN-GB-17761-2024",
       "source_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=32E5D633E04B67FB241D100CA2A4A41D",
-      "verification_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=32E5D633E04B67FB241D100CA2A4A41D",
+      "verification_url": "https://gxj.ankang.gov.cn/UploadFiles/akjyhfj34/file/20250225/20250225143145_6172.pdf",
       "expected_title": "电动自行车安全技术规范",
       "verified": true,
-      "title_found": true,
+      "title_found": false,
       "http_status": 200,
-      "final_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=32E5D633E04B67FB241D100CA2A4A41D",
-      "content_type": "text/html;charset=utf-8",
-      "size_bytes": 24066,
-      "sha256": "bfbf3d5e3591696618bb61ea14849c0e7182785e89c10c245083c1adcdec516a",
-      "snapshot": "data/laws/snapshots/CN-GB-17761-2024.html"
+      "final_url": "https://gxj.ankang.gov.cn/UploadFiles/akjyhfj34/file/20250225/20250225143145_6172.pdf",
+      "content_type": "application/pdf",
+      "size_bytes": 1074094,
+      "sha256": "7e54b3eed3825ab6b57aefa867576558eaa1d004b59330048f7c921ca06716fe",
+      "snapshot": "data/laws/snapshots/CN-GB-17761-2024.pdf"
     },
     {
       "document_id": "CN-GA-802-2019",
       "source_url": "https://ywtb.mps.gov.cn/gabzh/portal/stdDetail/315085",
-      "verification_url": "https://ywtb.mps.gov.cn/gabzh/portal/stdDetail/315085",
+      "verification_url": "https://jjzd.yiyang.gov.cn/23243/34790/content_1607068.html",
       "expected_title": "道路交通管理 机动车类型",
-      "verified": true,
-      "title_found": true,
-      "http_status": 200,
-      "final_url": "https://ywtb.mps.gov.cn/gabzh/portal/stdDetail/315085",
-      "content_type": "text/html;charset=UTF-8",
-      "size_bytes": 43643,
-      "sha256": "54a8bc0e58b01db1ec63de4672f507b6c6cb50e9d101234582e9356a97134ab2",
-      "snapshot": "data/laws/snapshots/CN-GA-802-2019.html"
+      "verified": false,
+      "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1082)"
     },
     {
       "document_id": "CN-GB-7258-2017",
       "source_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=06A0C376A0CA7B14E93106194C99730F",
-      "verification_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=06A0C376A0CA7B14E93106194C99730F",
+      "verification_url": "https://www.ym.gov.cn/r/cms/ymxzfxxgk/201901/04113117w0lb.pdf",
       "expected_title": "机动车运行安全技术条件",
       "verified": true,
-      "title_found": true,
+      "title_found": false,
       "http_status": 200,
-      "final_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=06A0C376A0CA7B14E93106194C99730F",
-      "content_type": "text/html;charset=utf-8",
-      "size_bytes": 24089,
-      "sha256": "ece344fbc4a38574e7ad443c2a21703e83f0044d6d57649764a4321202c7e626",
-      "snapshot": "data/laws/snapshots/CN-GB-7258-2017.html"
+      "final_url": "https://www.ym.gov.cn/r/cms/ymxzfxxgk/201901/04113117w0lb.pdf",
+      "content_type": "application/pdf",
+      "size_bytes": 613495,
+      "sha256": "447b3f92bb77a8f4d2177d0ba28935d7c5232736e23396a0699288f6f7a52ca8",
+      "snapshot": "data/laws/snapshots/CN-GB-7258-2017.pdf"
     },
     {
       "document_id": "CN-LAW-INSURANCE-2015",

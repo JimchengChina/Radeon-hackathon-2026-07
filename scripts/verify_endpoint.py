@@ -19,7 +19,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.policy.local_only import local_api_url, require_local_vllm_base_url
+from app.policy.local_only import (  # noqa: E402
+    local_api_url,
+    require_local_vllm_base_url,
+)
 
 
 def request_json(

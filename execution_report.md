@@ -4,8 +4,12 @@
 
 > 2026-07-29 已完成后续 AGT-01 至 AGT-08 三类业务 Agent。为保留本报告
 > 的阶段性审计记录，详细实现、测试和降级项另见
-> `docs/business_agents_execution_report.md`。当前全量验收为 57 passed，
+> `docs/business_agents_execution_report.md`。当前全量验收为 60 passed，
 > Ruff 与 mypy 均通过。
+
+> 2026-07-29 语料复核更正：原 50 个片段中发现 14 处截断、概括或排版性
+> 非逐字摘录，另有 2 条“标准状态”题录不应进入法律索引。现已全部更正并
+> 调整为 48 个 `verbatim_excerpt`；48/48 通过逐字审计，旧 50 片段版本废止。
 
 ## 1. 现有成果审计
 
@@ -32,7 +36,7 @@
   - `LegalChunk`
   - `LegalCitation`
   - `LegalConclusion`
-- 建立 13 份官方来源语料清单、50 个条文级片段，覆盖：
+- 建立 13 份官方来源语料清单、48 个逐字复核片段，覆盖：
   - 道路交通安全法；
   - 道路交通安全法实施条例；
   - 道路交通事故处理程序规定；
@@ -49,6 +53,8 @@
 - 官方源下载工具仅允许全国人大、司法部、最高人民法院、公安标准、
   国家标准和政府机关白名单域名。
 - 在线核验结果：13 份中 12 份成功；满足最低 10 份 P0 门槛。
+- 新增原文审计门：42 条官方快照自动匹配、3 条官方 PDF 目视复核并锁定
+  来源指纹、3 条 GA 802-2019 官方页面索引/官方交叉来源复核；摘要禁止入库。
 - 语料导入在索引前强制检查官方源核验报告；不足 10 份时拒绝入库。
 - 实现文本清洗、条/款/项切分、SHA256 去重和现行版本生效区间冲突检查。
 - SQLite 保存可审计语料，Qdrant local mode 保存持久向量索引。
@@ -138,9 +144,10 @@ EMBEDDING_PROVIDER=hash RERANKER_PROVIDER=heuristic \
 
 ```text
 documents=13
-chunks=50
-indexed=50
-qdrant_count=50
+chunks=48
+indexed=48
+qdrant_count=48
+verified_quotes=48
 verified_sources=12
 ```
 
@@ -157,7 +164,9 @@ MRR=0.8333
 citation_completeness=1.0000
 ```
 
-随后在隔离的 Python 3.12 环境下载本地权重并执行真实 BGE 验收：
+随后在隔离的 Python 3.12 环境下载本地权重并执行真实 BGE 验收。以下
+BGE 数据来自语料修复前的 50 片段版本，只证明本地模型链路，不作为当前
+48 片段的语料验收结果：
 
 ```bash
 BGE_M3_MODEL_PATH=models/bge-m3 EMBEDDING_DEVICE=cpu \
@@ -181,7 +190,7 @@ EMBEDDING_DEVICE=cpu RERANKER_DEVICE=cpu \
 ```text
 BGE-M3 index build: 32.17 s
 documents=13
-chunks/indexed/qdrant_count=50/50/50
+chunks/indexed/qdrant_count=50/50/50（历史，已废止语料版本）
 embedding_dimension=1024
 
 BGE-M3 + heuristic cold run: 11.87 s
@@ -228,7 +237,7 @@ document_status=draft
 最终结果：
 
 ```text
-39 passed in 4.38s
+60 passed, 2 warnings
 ```
 
 P0 自动验收已覆盖：
@@ -253,8 +262,9 @@ P0 自动验收已覆盖：
    Radeon Python 3.10/ROCm 需要使用同一模型目录重新记录 GPU 时延、显存
    与并发，不能把本机 CPU 数据作为 AMD 优化结论。
 2. 两个本地模型目录合计约 6.4 GB，已被 `.gitignore` 排除，不进入提交。
-3. 司法解释（一）的一个官方法院核验镜像在最终抓取时返回 HTTP 502。
-   主语料引用仍指向最高人民法院公报；其余 12 份通过在线核验。
+3. GA 802-2019 的益阳交警官方正文页本轮直连因 TLS 证书链异常失败。
+   公安部标准平台已核验版本状态；3 个正文片段由该官方页搜索索引及法院、
+   司法行政机关的官方交叉来源复核。此项按来源可达性降级披露。
 4. 本机测试有两个非阻断警告：
    - LangChain Core 的 Pydantic V1 兼容层提示不支持 Python 3.14；
    - Starlette TestClient 提示未来迁移到 httpx2。

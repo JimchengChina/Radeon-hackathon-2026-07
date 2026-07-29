@@ -168,12 +168,15 @@ API 默认只监听 `127.0.0.1:8080`，拒绝 `0.0.0.0`。上传接口使用单�
 
 `data/laws/source_manifest.json` 保存统一 schema 和条文级快照。文档和
 片段包括 `document_id`、标题、类型、发布机关、地域、版本、公布/生效/
-失效日期、状态、官方 URL、抓取时间、条/款/项、来源位置、原文和内容哈希。
+失效日期、状态、题录 URL、正文 URL、抓取时间、条/款/项、来源位置、
+`quote_type=verbatim_excerpt`、原文和内容哈希。
 
 - 当前包含 13 份全国人大、政府部门、最高人民法院、公安标准和国家标准
-  官方来源材料，共 50 个条文级片段；
+  官方来源材料，共 48 个逐字复核片段；
 - `scripts/fetch_laws.py` 只允许访问显式白名单中的官方域名，记录最终
   URL、HTTP 状态、内容哈希和标题核验结果；
+- `scripts/audit_legal_quotes.py` 将片段与官方 HTML/PDF 快照逐字比对；
+  PDF 版式抽取例外和官方站点证书异常必须以独立指纹记录，摘要不得入库；
 - 现行与历史版本单独建记录；导入会拒绝同名现行版本的生效区间重叠；
 - 查询同时按 `status`、`effective_date`、`jurisdiction` 和
   `document_type` 过滤；
@@ -183,7 +186,13 @@ API 默认只监听 `127.0.0.1:8080`，拒绝 `0.0.0.0`。上传接口使用单�
 
 ```bash
 .venv/bin/python scripts/fetch_laws.py
+.venv/bin/python scripts/audit_legal_quotes.py
 ```
+
+当前审计结果为 48/48：42 条官方快照自动匹配，3 条官方 PDF 目视复核并
+锁定来源 SHA256，3 条 GA 802-2019 由益阳交警官方页搜索索引与公安部
+标准题录/官方交叉来源复核。益阳交警正文页本轮直连存在 TLS 证书链异常，
+作为来源可达性限制单独记录，不伪装成在线核验成功。
 
 建立本地 SQLite 语料库和 Qdrant 持久索引：
 
@@ -222,17 +231,18 @@ EMBEDDING_DEVICE=cpu RERANKER_DEVICE=cpu \
   --embedding-provider bge --reranker-provider bge
 ```
 
-2026-07-28 在 Intel Mac CPU 上完成两组本地回归。BGE 模型从本地目录
-加载，运行时未访问云 Embedding 或 reranker API：
+2026-07-29 修复语料后，48 个片段的轻量回归结果如下；2026-07-28 的
+BGE 行是修复前 50 片段的历史引擎验证，不作为当前语料验收结果：
 
 | 配置 | Recall@4 | MRR | 引用完整率 | 冷启动整轮 |
 |---|---:|---:|---:|---:|
-| hash + heuristic（轻量回归） | 1.0000 | 0.8333 | 1.0000 | 未计时 |
-| BGE-M3 + heuristic | 1.0000 | 0.8333 | 1.0000 | 11.87 s |
-| BGE-M3 + bge-reranker-v2-m3 | 1.0000 | 0.8611 | 1.0000 | 74.81 s |
+| hash + heuristic（当前 48 片段） | 1.0000 | 0.8333 | 1.0000 | 未计时 |
+| BGE-M3 + heuristic（历史 50 片段） | 1.0000 | 0.8333 | 1.0000 | 11.87 s |
+| BGE-M3 + bge-reranker-v2-m3（历史 50 片段） | 1.0000 | 0.8611 | 1.0000 | 74.81 s |
 
-BGE-M3 对 50 个条文片段的首次 CPU 索引构建耗时 32.17 秒，向量维度
-1024。完整明细保存在 `benchmarks/reports/legal-retrieval-bge-cpu.json`
+修复前 BGE-M3 对 50 个片段的首次 CPU 索引构建耗时 32.17 秒，向量维度
+1024；当前 48 片段必须在 Radeon/ROCm 环境重新记录 BGE 指标。历史明细保存在
+`benchmarks/reports/legal-retrieval-bge-cpu.json`
 和 `benchmarks/reports/legal-retrieval-bge-full-cpu.json`。这些是本机 CPU
 功能与质量验收数据，不应替代 Radeon ROCm 上的吞吐和显存数据。对应
 Python 依赖与模型文件 SHA256 记录在

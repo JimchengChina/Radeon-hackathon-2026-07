@@ -12,7 +12,7 @@ from typing import Iterable
 
 from app.schemas.legal import LegalChunk, LegalDocument, LegalStatus
 
-CORPUS_SCHEMA_VERSION = 1
+CORPUS_SCHEMA_VERSION = 2
 ARTICLE_PATTERN = re.compile(
     r"(?m)^(第[零〇一二三四五六七八九十百千万0-9]+条"
     r"(?:之[零〇一二三四五六七八九十百千万0-9]+)?)\s*"
@@ -80,7 +80,7 @@ def split_legal_text(
 def load_manifest(path: Path | str) -> tuple[list[LegalDocument], list[LegalChunk]]:
     manifest_path = Path(path)
     raw = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if raw.get("schema_version") != 1:
+    if raw.get("schema_version") != CORPUS_SCHEMA_VERSION:
         raise ValueError("Unsupported legal manifest schema version.")
     retrieved_at = raw["retrieved_at"]
     documents: list[LegalDocument] = []
@@ -96,6 +96,9 @@ def load_manifest(path: Path | str) -> tuple[list[LegalDocument], list[LegalChun
             for key, value in item.items()
             if key not in {"sections", "verification_url"}
         }
+        document_payload["text_source_url"] = item.get(
+            "text_source_url", item["source_url"]
+        )
         canonical_sections = json.dumps(
             sections, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         )

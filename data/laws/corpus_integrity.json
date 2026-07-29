@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "manifest_schema_version": 2,
+  "reviewed_at": "2026-07-29T10:30:00+00:00",
+  "document_count": 13,
+  "quote_count": 48,
+  "official_quote_audit_passed": 48,
+  "canonical_corpus_sha256": "6e898e617483a0784def45ee7dd6b52f85a7d18629b430aba633f7e924af0607"
+}

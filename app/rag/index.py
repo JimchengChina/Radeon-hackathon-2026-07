@@ -13,7 +13,7 @@ from app.rag.embeddings import EmbeddingProvider
 from app.schemas.legal import LegalChunk
 
 
-COLLECTION_NAME = "legal_chunks_v1"
+COLLECTION_NAME = "legal_chunks_v2"
 
 
 def point_id(source_id: str) -> int:

@@ -33,6 +33,8 @@ def test_twelve_regression_questions_recall_and_citation_completeness(
                 citation.version,
                 citation.effective_date,
                 citation.source_id,
+                citation.text_source_url,
+                citation.quote_type,
                 citation.quote,
             )
             for citation in citations

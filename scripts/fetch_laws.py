@@ -30,6 +30,9 @@ ALLOWED_HOSTS = {
     "www.samr.gov.cn",
     "ywtb.mps.gov.cn",
     "www.sdcourt.gov.cn",
+    "gxj.ankang.gov.cn",
+    "www.ym.gov.cn",
+    "jjzd.yiyang.gov.cn",
 }
 
 

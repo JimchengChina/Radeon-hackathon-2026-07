@@ -30,6 +30,11 @@ def main() -> int:
         type=Path,
         default=Path("data/laws/source_verification.json"),
     )
+    parser.add_argument(
+        "--quote-audit-report",
+        type=Path,
+        default=Path("data/laws/quote_audit.json"),
+    )
     parser.add_argument("--minimum-verified", type=int, default=10)
     parser.add_argument(
         "--embedding-provider", choices=("bge", "hash"), default=None
@@ -50,6 +55,24 @@ def main() -> int:
             "Run scripts/fetch_laws.py before ingestion."
         )
     documents, chunks = load_manifest(args.manifest)
+    if not args.quote_audit_report.exists():
+        raise RuntimeError(
+            "Legal quote audit is missing. Run scripts/audit_legal_quotes.py "
+            "before ingestion."
+        )
+    quote_audit = json.loads(
+        args.quote_audit_report.read_text(encoding="utf-8")
+    )
+    if (
+        quote_audit.get("failed") != 0
+        or quote_audit.get("passed") != len(chunks)
+        or quote_audit.get("quotes") != len(chunks)
+    ):
+        raise RuntimeError(
+            "Legal quote audit gate failed: "
+            f"{quote_audit.get('passed')}/{quote_audit.get('quotes')} "
+            f"passed for {len(chunks)} chunks."
+        )
     manifest_ids = {item.document_id for item in documents}
     if not verified_ids <= manifest_ids:
         raise RuntimeError("Verification report contains unknown document IDs.")
@@ -71,6 +94,7 @@ def main() -> int:
         "corpus_db": str(args.corpus_db),
         "qdrant_path": str(args.qdrant_path),
         "verified_sources": len(verified_ids),
+        "verified_quotes": quote_audit["passed"],
     }
     if result["documents"] < 10 or indexed != len(chunks):
         raise RuntimeError(f"Legal ingestion acceptance failed: {result}")
