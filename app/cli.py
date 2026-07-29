@@ -75,7 +75,17 @@ def main(argv: list[str] | None = None) -> int:
     workflow_status = subparsers.add_parser("workflow-status")
     workflow_status.add_argument("thread_id")
 
-    for workflow_parser in (orchestrate, resume, workflow_status):
+    approve = subparsers.add_parser("approve")
+    approve.add_argument("thread_id")
+    approve.add_argument(
+        "--decision",
+        required=True,
+        choices=["approved", "rejected", "changes_requested"],
+    )
+    approve.add_argument("--approver", required=True)
+    approve.add_argument("--comments", default="")
+
+    for workflow_parser in (orchestrate, resume, workflow_status, approve):
         workflow_parser.add_argument(
             "--checkpoint-path",
             type=Path,
@@ -157,8 +167,17 @@ def main(argv: list[str] | None = None) -> int:
                     _print(payload)
                 elif args.command == "resume":
                     _print(orchestrator.resume(args.thread_id))
-                else:
+                elif args.command == "workflow-status":
                     _print(orchestrator.status(args.thread_id))
+                else:
+                    _print(
+                        orchestrator.decide_approval(
+                            args.thread_id,
+                            decision=args.decision,
+                            approver=args.approver,
+                            comments=args.comments,
+                        )
+                    )
             finally:
                 orchestrator.close()
                 retriever.close()

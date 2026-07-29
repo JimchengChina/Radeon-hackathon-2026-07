@@ -69,11 +69,21 @@ class CaseState(TypedDict, total=False):
     civil_compensation_allocation: dict[str, Any]
     insurance_payment_estimate: dict[str, Any]
     counterfactual_analysis: list[dict[str, Any]]
+    delivery_date_result: dict[str, Any]
+    appraisal_delivery_date_result: dict[str, Any]
+    deadlines: list[dict[str, Any]]
     rights_tasks: list[dict[str, Any]]
+    evidence_collection_plan: list[dict[str, Any]]
+    review_application_draft: dict[str, Any]
+    approval_state: dict[str, Any]
+    compensation_route_result: dict[str, Any]
+    vehicle_rule_assessment: dict[str, Any]
     verifier_results: dict[str, Any]
+    policy_gate: dict[str, Any]
     context_metrics: dict[str, int]
     protected_fields_valid: bool
     branch_reason: str
+    rights_branch_reason: str
     human_action_required: bool
     warnings: list[str]
     errors: list[str]

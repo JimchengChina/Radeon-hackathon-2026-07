@@ -304,3 +304,29 @@ P0 自动验收已覆盖：
    - `GET /workflows/{thread_id}`
    - `POST /workflows/{thread_id}/resume`
 5. 加入脱敏真实案件集、节假日服务、地区规则包和人工反馈排行榜。
+
+## 7. 2026-07-29 Rights Workflow 阶段补充
+
+RGT-01～06、RULE-01～03、VER-01～05 已在现有图和 schema 上完成，没有
+重建前述 RAG、记忆、Evidence Graph 或业务 Agent。此前“仅排除周末、仍需
+接入节假日表”的限制已解除：期限工具现使用带内容哈希的 2026 年国务院
+节假日/调休日历；超出该日历覆盖范围时返回
+`disputed/needs_legal_review`，不做猜测。
+
+本阶段完整架构、规则策略和验收结果分别见：
+
+- `docs/RIGHTS_RULES_VERIFIER_ARCHITECTURE.md`
+- `docs/rights_rules_verifier_execution_report.md`
+- `docs/examples/rights_workflow_demo.json`
+
+最新本地验收为：
+
+```text
+pytest: 90 passed, 2 non-blocking dependency warnings
+ruff: all checks passed
+mypy: success, no issues in 71 source files
+compileall: passed
+```
+
+Radeon Active Instance 仍为已销毁状态，本阶段没有重新创建实例、修改持久
+卷或产生新的 GPU 实测结果。

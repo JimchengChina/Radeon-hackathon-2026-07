@@ -8,7 +8,7 @@ import json
 import re
 import sqlite3
 import time
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,10 +29,27 @@ from app.memory.context_builder import ContextBuilder
 from app.memory.service import bootstrap_case_memory
 from app.memory.store import CaseMemoryStore
 from app.rag.retrieval import HybridLegalRetriever
+from app.rights.approval import HumanApprovalManager
+from app.rights.deadline import DeadlineCalculator
+from app.rights.delivery_date import DeliveryDateExtractor
+from app.rights.evidence_gap import EvidenceGapPlanner
+from app.rights.review_draft import ReviewApplicationDraftGenerator
+from app.rights.task_planner import RightsTaskPlanner
+from app.rules.compensation import CompensationRegimeRouter
+from app.rules.repository import RuleRepository
+from app.rules.vehicle import VehicleNatureRuleGuard
+from app.schemas.business import LiabilityResult
 from app.schemas.business import VehicleNatureResult
 from app.schemas.legal import LegalCitation
 from app.schemas.memory import CaseCapsule
 from app.schemas.orchestration import CaseState, NodeResult, NodeStatus, utc_now
+from app.schemas.rights import DeliveryDateStatus
+from app.schemas.rights import (
+    ApprovalDecision,
+    HumanApprovalState,
+    ReviewApplicationDraft,
+)
+from app.schemas.verification import PolicyGateDecision
 
 NODE_TIMEOUTS = {
     "intake_complete": 10,
@@ -44,8 +61,13 @@ NODE_TIMEOUTS = {
     "verifier": 30,
     "human_approval": 10,
     "missing_evidence": 10,
+    "missing_delivery_date": 10,
+    "deadline_disputed": 10,
     "legal_conflict": 10,
     "low_confidence": 10,
+    "policy_blocked": 10,
+    "approval_pending": 10,
+    "changes_requested": 10,
     "node_failed": 10,
 }
 
@@ -57,10 +79,15 @@ NODE_PROGRESS = {
     "liability": 0.65,
     "rights_workflow": 0.78,
     "missing_evidence": 0.78,
+    "missing_delivery_date": 0.82,
+    "deadline_disputed": 0.82,
     "legal_conflict": 0.78,
     "low_confidence": 0.78,
     "node_failed": 0.78,
     "verifier": 0.90,
+    "policy_blocked": 0.94,
+    "approval_pending": 0.94,
+    "changes_requested": 1.0,
     "human_approval": 1.0,
 }
 
@@ -85,16 +112,6 @@ def _stable_hash(state: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _add_workdays(start: date, days: int) -> date:
-    current = start
-    added = 0
-    while added < days:
-        current += timedelta(days=1)
-        if current.weekday() < 5:
-            added += 1
-    return current
-
-
 class CaseOrchestrator:
     def __init__(
         self,
@@ -109,6 +126,14 @@ class CaseOrchestrator:
         self.model_adapter = model_adapter or DeterministicAgentModelAdapter()
         self.vehicle_agent = VehicleNatureAgent(model_adapter=self.model_adapter)
         self.liability_agent = LiabilityAgent(model_adapter=self.model_adapter)
+        self.rules = RuleRepository()
+        self.delivery_extractor = DeliveryDateExtractor()
+        self.deadline_calculator = DeadlineCalculator(rules=self.rules)
+        self.task_planner = RightsTaskPlanner()
+        self.gap_planner = EvidenceGapPlanner()
+        self.draft_generator = ReviewApplicationDraftGenerator()
+        self.vehicle_rule_guard = VehicleNatureRuleGuard(self.rules)
+        self.compensation_router = CompensationRegimeRouter(self.rules)
         self.checkpoint_path = Path(checkpoint_path)
         self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         self._checkpoint_connection = sqlite3.connect(
@@ -131,8 +156,21 @@ class CaseOrchestrator:
             "verifier": self._verifier,
             "human_approval": self._human_approval,
             "missing_evidence": lambda state: self._branch(state, "missing_evidence"),
+            "missing_delivery_date": lambda state: self._branch(
+                state, "missing_delivery_date"
+            ),
+            "deadline_disputed": lambda state: self._branch(
+                state, "deadline_disputed"
+            ),
             "legal_conflict": lambda state: self._branch(state, "legal_conflict"),
             "low_confidence": lambda state: self._branch(state, "low_confidence"),
+            "policy_blocked": lambda state: self._branch(state, "policy_blocked"),
+            "approval_pending": lambda state: self._branch(
+                state, "approval_pending"
+            ),
+            "changes_requested": lambda state: self._branch(
+                state, "changes_requested"
+            ),
             "node_failed": lambda state: self._branch(state, "node_failed"),
         }
         for name, worker in workers.items():
@@ -178,17 +216,38 @@ class CaseOrchestrator:
         graph.add_conditional_edges(
             "rights_workflow",
             self._route,
-            {"verifier": "verifier", "node_failed": "node_failed"},
+            {
+                "verifier": "verifier",
+                "missing_delivery_date": "missing_delivery_date",
+                "deadline_disputed": "deadline_disputed",
+                "node_failed": "node_failed",
+            },
         )
         for branch in (
             "missing_evidence",
+            "missing_delivery_date",
+            "deadline_disputed",
             "legal_conflict",
             "low_confidence",
             "node_failed",
         ):
             graph.add_edge(branch, "verifier")
-        graph.add_edge("verifier", "human_approval")
-        graph.add_edge("human_approval", END)
+        graph.add_conditional_edges(
+            "verifier",
+            self._route,
+            {
+                "policy_blocked": "policy_blocked",
+                "approval_pending": "approval_pending",
+            },
+        )
+        graph.add_edge("policy_blocked", "human_approval")
+        graph.add_edge("approval_pending", "human_approval")
+        graph.add_conditional_edges(
+            "human_approval",
+            self._approval_route,
+            {"complete": END, "changes_requested": "changes_requested"},
+        )
+        graph.add_edge("changes_requested", END)
         return graph.compile(
             checkpointer=self._checkpointer,
             interrupt_after=interrupt_after,
@@ -245,11 +304,96 @@ class CaseOrchestrator:
             "errors": values.get("errors", []),
             "recoverable": bool(snapshot.next),
             "node_results": values.get("node_results", {}),
+            "delivery_date_result": values.get("delivery_date_result", {}),
+            "deadlines": values.get("deadlines", []),
+            "rights_tasks": values.get("rights_tasks", []),
+            "evidence_collection_plan": values.get(
+                "evidence_collection_plan", []
+            ),
+            "review_application_draft": values.get(
+                "review_application_draft", {}
+            ),
+            "policy_gate": values.get("policy_gate", {}),
+            "approval_state": values.get("approval_state", {}),
         }
+
+    def decide_approval(
+        self,
+        thread_id: str,
+        *,
+        decision: str,
+        approver: str,
+        comments: str = "",
+    ) -> dict[str, Any]:
+        graph = self.compile()
+        config = {"configurable": {"thread_id": thread_id}}
+        snapshot = graph.get_state(config)
+        values = dict(snapshot.values or {})
+        if not values:
+            raise KeyError(thread_id)
+        draft = ReviewApplicationDraft.model_validate(
+            values["review_application_draft"]
+        )
+        approval = HumanApprovalState.model_validate(values["approval_state"])
+        selected = ApprovalDecision(decision)
+        if selected is ApprovalDecision.APPROVED:
+            gate = values.get("policy_gate", {})
+            if gate.get("decision") == PolicyGateDecision.BLOCK.value:
+                raise ValueError("Policy Gate is blocked; this document cannot be approved.")
+            if not draft.submittable_after_approval:
+                raise ValueError(
+                    "Draft has blocking fields or not-submittable reasons and "
+                    "cannot be approved."
+                )
+        if (
+            approval.document_version != draft.document_version
+            or approval.inputs_hash != draft.inputs_hash
+        ):
+            raise ValueError("Approval state does not match the current document.")
+        audit_event_id = self.workspace.store(values["case_id"]).audit(
+            values["case_id"],
+            "human_approval_decided",
+            {
+                "decision": selected.value,
+                "comments": comments,
+                "document_id": draft.document_id,
+                "document_version": draft.document_version,
+                "inputs_hash": draft.inputs_hash,
+                "thread_id": thread_id,
+            },
+            approver,
+        )
+        decided = HumanApprovalManager.decide(
+            approval,
+            decision=selected,
+            approver=approver,
+            comments=comments,
+            audit_event_id=audit_event_id,
+            document_version=draft.document_version,
+            inputs_hash=draft.inputs_hash,
+        )
+        graph.update_state(
+            config,
+            {
+                "approval_status": selected.value,
+                "approval_state": decided.model_dump(mode="json"),
+                "document_status": "draft",
+                "human_action_required": selected is not ApprovalDecision.APPROVED,
+            },
+        )
+        return self.status(thread_id)
 
     @staticmethod
     def _route(state: CaseState) -> str:
         return state.get("route", "node_failed")
+
+    @staticmethod
+    def _approval_route(state: CaseState) -> str:
+        return (
+            "changes_requested"
+            if state.get("approval_status") == "changes_requested"
+            else "complete"
+        )
 
     def _wrapped_node(
         self,
@@ -399,6 +543,24 @@ class CaseOrchestrator:
         citations: dict[str, LegalCitation] = {}
         for query in queries:
             for citation in self.retriever.citations(query, top_k=4, candidate_k=10):
+                citations[citation.source_id] = citation
+        required_articles = {
+            ("CN-RULE-ACCIDENT-PROCEDURE-2017", "第五十六条"),
+            ("CN-RULE-ACCIDENT-PROCEDURE-2017", "第七十一条"),
+            ("CN-RULE-ACCIDENT-PROCEDURE-2017", "第七十四条"),
+            ("CN-RULE-ACCIDENT-PROCEDURE-2017", "第一百一十二条"),
+            ("CN-LAW-RTSA-2021", "第七十六条"),
+            ("CN-LAW-CIVIL-CODE-2020", "第一千二百一十三条"),
+            ("CN-REG-CALI-2019", "第二十一条"),
+        }
+        for chunk in self.retriever.corpus.list_chunks(
+            as_of=_extract_accident_date(
+                self.workspace.store(state["case_id"]).list_facts(state["case_id"])
+            )
+            or date.today()
+        ):
+            if (chunk.document_id, chunk.article_no) in required_articles:
+                citation = LegalCitation.from_chunk(chunk, retrieval_score=1.0)
                 citations[citation.source_id] = citation
         route = "vehicle_nature" if citations else "legal_conflict"
         return {
@@ -578,10 +740,11 @@ class CaseOrchestrator:
         )
         payload = result.model_dump(mode="json")
         return {
-            "route": (
+            "route": "rights_workflow",
+            "branch_reason": (
                 "missing_evidence"
                 if result.uncertainty.unique_conclusion_blocked
-                else "rights_workflow"
+                else state.get("branch_reason", "")
             ),
             "liability_hypotheses": hypotheses,
             "liability_result": payload,
@@ -605,54 +768,161 @@ class CaseOrchestrator:
         memory, capsule, context = self._memory_context(
             state, "识别复核与重新鉴定期限，形成待人工批准任务", "rights_workflow"
         )
-        text = json.dumps(context["facts"], ensure_ascii=False)
-        date_match = re.search(r"(?:送达日期|送达时间)\D{0,5}(\d{4}-\d{2}-\d{2})", text)
-        deadlines: list[dict[str, Any]] = []
-        if date_match:
-            served = date.fromisoformat(date_match.group(1))
-            due = _add_workdays(served, 3)
-            deadlines.append(
-                {
-                    "type": "事故认定复核申请",
-                    "served_date": served.isoformat(),
-                    "deadline": due.isoformat(),
-                    "calculation": "送达之日起三个工作日；节假日表需部署地复核",
-                    "law_id": next(
-                        (
-                            item["source_id"]
-                            for item in state.get("legal_citations", [])
-                            if item.get("article_no") == "第七十一条"
-                        ),
-                        "",
-                    ),
-                }
-            )
-        actions = [
-            {
-                "action": "核对事故认定书送达日期并准备复核材料",
-                "status": "draft",
-                "requires_human_approval": True,
-            },
-            {
-                "action": "申请复制案卷并固定行车记录仪原文件",
-                "status": "draft",
-                "requires_human_approval": True,
-            },
+        store = self.workspace.store(state["case_id"])
+        exported = store.export_case(state["case_id"])
+        facts = _facts_with_memory_status(memory, exported["facts"])
+        sources = exported["sources"]
+        nodes = exported["evidence_nodes"]
+        delivery = self.delivery_extractor.extract(
+            facts=[
+                item
+                for item in facts
+                if not any(
+                    keyword in str(item.get("statement", ""))
+                    for keyword in ("鉴定意见送达", "检验报告送达")
+                )
+            ],
+            evidence_nodes=nodes,
+            sources=sources,
+        )
+        appraisal_delivery = self.delivery_extractor.extract(
+            facts=[
+                item
+                for item in facts
+                if any(
+                    keyword in str(item.get("statement", ""))
+                    for keyword in ("鉴定意见送达", "检验报告送达")
+                )
+            ],
+            evidence_nodes=nodes,
+            sources=sources,
+        )
+        citations = [
+            LegalCitation.model_validate(item)
+            for item in state.get("legal_citations", [])
         ]
+        review_deadline = self.deadline_calculator.calculate(
+            delivery=delivery,
+            matter_type="accident_determination_review",
+            rule_id="RULE-CN-DEADLINE-ACCIDENT-REVIEW-2017",
+            legal_citations=citations,
+        )
+        deadlines = [review_deadline]
+        if appraisal_delivery.status is not DeliveryDateStatus.MISSING:
+            deadlines.append(
+                self.deadline_calculator.calculate(
+                    delivery=appraisal_delivery,
+                    matter_type="appraisal_objection",
+                    rule_id="RULE-CN-DEADLINE-APPRAISAL-OBJECTION-2017",
+                    legal_citations=citations,
+                )
+            )
+        vehicle_result = VehicleNatureResult.model_validate(
+            state["vehicle_nature_result"]
+        )
+        liability_result = LiabilityResult.model_validate(state["liability_result"])
+        vehicle_rule_assessment = self.vehicle_rule_guard.assess(vehicle_result)
+        accident_date = _extract_accident_date(exported["facts"]) or date.today()
+        compensation_route = self.compensation_router.route(
+            vehicle_nature=vehicle_result,
+            liability=liability_result,
+            policy_and_loss_data={},
+            as_of_date=accident_date,
+            legal_citations=citations,
+        )
+        missing = [
+            *state.get("missing_evidence", []),
+            *[
+                item.model_dump(mode="json")
+                for item in vehicle_result.missing_evidence
+            ],
+            *[
+                item.model_dump(mode="json")
+                for item in liability_result.missing_evidence
+            ],
+        ]
+        legal_issues: list[str] = []
+        if self.rules.conflicts(as_of_date=accident_date):
+            legal_issues.append("版本化规则存在冲突，需人工选择适用规则。")
+        tasks = self.task_planner.plan(
+            missing_evidence=missing,
+            vehicle_result=vehicle_result,
+            liability_result=liability_result,
+            deadlines=deadlines,
+            conflicts=exported["conflicts"],
+            legal_issues=legal_issues,
+        )
+        gaps = self.gap_planner.plan(
+            gaps=missing,
+            deadlines=deadlines,
+            counterfactuals=state.get("counterfactual_analysis", []),
+        )
+        draft = self.draft_generator.generate(
+            case_id=state["case_id"],
+            facts=facts,
+            legal_citations=citations,
+            delivery=delivery,
+            applicant={},
+            challenged_document={},
+            missing_evidence=missing,
+        )
+        approval = HumanApprovalManager.pending_for(draft)
         updated = capsule.model_copy(
             update={
-                "rights_deadlines": deadlines,
-                "next_actions": actions,
+                "rights_deadlines": [
+                    item.model_dump(mode="json") for item in deadlines
+                ],
+                "next_actions": [item.model_dump(mode="json") for item in tasks],
                 "last_updated_by": "rights_workflow",
                 "version": capsule.version + 1,
             }
         )
         memory.save_capsule(updated)
+        store.audit(
+            state["case_id"],
+            "rights_workflow_completed",
+            {
+                "delivery_date_status": delivery.status.value,
+                "deadline_ids": [item.deadline_id for item in deadlines],
+                "task_ids": [item.task_id for item in tasks],
+                "draft_id": draft.document_id,
+                "document_version": draft.document_version,
+                "inputs_hash": draft.inputs_hash,
+            },
+            "rights_workflow_agent",
+        )
+        route = "verifier"
+        if delivery.status in {
+            DeliveryDateStatus.MISSING,
+            DeliveryDateStatus.WEAK_EVIDENCE,
+        }:
+            route = "missing_delivery_date"
+        elif review_deadline.status.value == "disputed":
+            route = "deadline_disputed"
         return {
-            "route": "verifier",
-            "rights_tasks": actions,
+            "route": route,
+            "delivery_date_result": delivery.model_dump(mode="json"),
+            "appraisal_delivery_date_result": appraisal_delivery.model_dump(
+                mode="json"
+            ),
+            "deadlines": [item.model_dump(mode="json") for item in deadlines],
+            "rights_tasks": [item.model_dump(mode="json") for item in tasks],
+            "evidence_collection_plan": [
+                item.model_dump(mode="json") for item in gaps
+            ],
+            "review_application_draft": draft.model_dump(mode="json"),
+            "approval_state": approval.model_dump(mode="json"),
+            "vehicle_rule_assessment": vehicle_rule_assessment,
+            "compensation_route_result": compensation_route.model_dump(mode="json"),
+            "civil_compensation_allocation": (
+                compensation_route.civil_compensation_allocation
+            ),
+            "insurance_payment_estimate": (
+                compensation_route.insurance_payment_estimate
+            ),
             "case_capsule": updated.model_dump(mode="json"),
             "document_status": "draft",
+            "approval_status": "pending",
             "context_metrics": {
                 "before_tokens": context["before_token_count"],
                 "after_tokens": context["after_token_count"],
@@ -661,13 +931,49 @@ class CaseOrchestrator:
         }
 
     def _verifier(self, state: dict[str, Any]) -> dict[str, Any]:
+        facts = self.workspace.store(state["case_id"]).list_facts(state["case_id"])
         verifier = CaseVerifier(
-            self.workspace, self.retriever.corpus, as_of=date.today()
+            self.workspace,
+            self.retriever.corpus,
+            as_of=_extract_accident_date(facts) or date.today(),
+            rules=self.rules,
         )
         result = verifier.verify(state)
+        gate = result["policy_gate"]
+        risk_matches = result.get("components", {}).get("risk_language", {}).get(
+            "matches", []
+        )
+        audit_event_id = self.workspace.store(state["case_id"]).audit(
+            state["case_id"],
+            "policy_gate_evaluated",
+            {
+                "decision": gate["decision"],
+                "blocking_issue_count": len(gate["blocking_issues"]),
+                "warning_count": len(gate["warnings"]),
+                "risk_language_matches": [
+                    {
+                        "pattern_id": item.get("pattern_id"),
+                        "action": item.get("action"),
+                        "path": item.get("path"),
+                    }
+                    for item in risk_matches
+                ],
+                "required_actions": gate["required_actions"],
+            },
+            "verifier",
+        )
+        gate["audit_event_ids"] = sorted(
+            set([*gate.get("audit_event_ids", []), audit_event_id])
+        )
+        result["policy_gate"] = gate
         return {
-            "route": "human_approval",
+            "route": (
+                "policy_blocked"
+                if gate["decision"] == PolicyGateDecision.BLOCK.value
+                else "approval_pending"
+            ),
             "verifier_results": result,
+            "policy_gate": gate,
             "document_status": "draft",
         }
 
@@ -675,22 +981,37 @@ class CaseOrchestrator:
     def _human_approval(state: dict[str, Any]) -> dict[str, Any]:
         return {
             "route": "complete",
-            "approval_status": "pending",
+            "approval_status": state.get("approval_status", "pending"),
             "document_status": "draft",
             "human_action_required": True,
+            "approval_state": state.get("approval_state", {}),
         }
 
     @staticmethod
     def _branch(state: dict[str, Any], reason: str) -> dict[str, Any]:
         warning = {
             "missing_evidence": "证据不足，责任结论保持不确定并转人工补件。",
+            "missing_delivery_date": "送达日期缺失或仅有弱证据，期限不得自动起算。",
+            "deadline_disputed": "期限触发日期、规则或日历存在争议，需法律复核。",
             "legal_conflict": "法律引用缺失或冲突，禁止确定性法律结论。",
             "low_confidence": "车辆属性置信度过低，转人工核验。",
+            "policy_blocked": "Policy Gate已阻断，外部提交不可用。",
+            "approval_pending": "Policy Gate完成，等待人工审批，文书仍为draft。",
+            "changes_requested": "审批人要求修改，原审批失效并返回pending。",
             "node_failed": "节点明确失败，可从最近成功检查点恢复。",
         }[reason]
+        route = "human_approval" if reason in {
+            "policy_blocked",
+            "approval_pending",
+        } else "verifier"
         return {
-            "route": "verifier",
-            "branch_reason": reason,
+            "route": route,
+            "branch_reason": state.get("branch_reason", "") or reason,
+            "rights_branch_reason": (
+                reason
+                if reason in {"missing_delivery_date", "deadline_disputed"}
+                else state.get("rights_branch_reason", "")
+            ),
             "warnings": [warning],
             "document_status": "draft",
         }

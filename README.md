@@ -272,11 +272,15 @@ flowchart LR
     D --> E["liability"]
     E --> F["rights_workflow"]
     F --> G["verifier"]
-    G --> H["human_approval"]
+    G --> P["policy_gate"]
+    P --> H["human_approval"]
     B -. "missing_evidence" .-> X["分支处理"]
     C -. "legal_conflict" .-> X
     D -. "low_confidence" .-> X
     E -. "node_failed" .-> X
+    F -. "missing_delivery_date" .-> X
+    F -. "deadline_disputed" .-> X
+    P -. "policy_blocked" .-> H
     X --> G
 ```
 
@@ -306,11 +310,57 @@ API 对应提供：
 POST /cases/{case_id}/workflow
 GET  /workflows/{thread_id}
 POST /workflows/{thread_id}/resume
+POST /workflows/{thread_id}/approval
 ```
 
 Verifier 检查 Evidence ID、法律引用有效期、车辆属性与赔偿路径、责任与
 事实相容性、无证据确定性断言和保护字段。人工批准前，权益任务与文书只能
 保持 `draft`，不得出现“已提交”或“已发送”。
+
+## Rights Workflow、版本化规则与 Policy Gate
+
+`rights_workflow` 完成六项确定性处理：
+
+1. `DeliveryDateExtractor` 按“人工确认 → 送达回执 → 签收/电子送达 →
+   文书落款”的优先级解析日期。落款日期仅标记为弱证据，多个可信送达
+   日期冲突时返回 `disputed`，不会自动选择；
+2. `DeadlineCalculator` 从 `config/rules/national_rules.json` 读取规则，
+   使用带内容哈希的 `config/rules/calendars/cn_2026.json` 计算工作日，
+   不在 Prompt 中写死期限；
+3. `RightsTaskPlanner` 生成取证、复核、鉴定、保险报案和理赔沟通任务；
+4. `EvidenceGapPlanner` 把缺失证据转为合法收集方式、替代证据、降级处理
+   和条件化反事实影响；
+5. `ReviewApplicationDraftGenerator` 只输出 `draft`，每个事实句关联
+   Fact/Evidence ID，每个法律结论关联 `LegalCitation`；
+6. `HumanApprovalManager` 将审批绑定到文书版本和输入哈希。文书或关键输入
+   变化后，旧审批自动失效并回到 `pending`。
+
+版本化规则通过 `as_of_date + jurisdiction + authority_level` 选择；内容
+哈希不匹配、同事项存在多个适用版本、规则失效或地区不匹配时均失败关闭。
+车辆技术符合性与法律属性分开处理，禁止“超标 = 自动机动车”。赔偿路由把
+事故责任、民事赔偿、交强险、商业险和未覆盖损失分成独立对象；保单限额、
+条款、损失、免责或既付金额不全时，保险金额固定为
+`insufficient_data`。
+
+最终 Policy Gate 聚合 Evidence、Legal、Consistency、Risk Language 和
+ProtectedField 校验。Gate 通过也只表示可以进入人工审查，不表示已经对外
+提交。`approved` 前，文书始终为 `draft`，任务不能进入 `submitted`、
+`sent` 或 `completed_by_external_authority`。
+
+CLI 示例：
+
+```bash
+.venv/bin/python -m app.cli orchestrate CASE-DEMO-001 \
+  --thread-id THREAD-DEMO-001
+.venv/bin/python -m app.cli workflow-status THREAD-DEMO-001
+.venv/bin/python -m app.cli approve THREAD-DEMO-001 \
+  --decision approved --approver legal-reviewer \
+  --comments "已核对事实、证据链和适用法律版本"
+```
+
+完整 schema、规则策略、分支和 API 字段见
+`docs/RIGHTS_RULES_VERIFIER_ARCHITECTURE.md`；RGT-01 至 VER-05 的完成状态、
+测试和限制见 `docs/rights_rules_verifier_execution_report.md`。
 
 ### 本地三 Agent 体验面板
 
@@ -447,7 +497,12 @@ python3 -m venv .venv
   规则和工作流已在本地验收；新业务节点的 Qwen3-VL 解释时延、ROCm
   显存与稳定性需在下一次 Active Instance 中补测；
 - 车辆规则当前是全国规则包；属地登记管理差异尚未扩展为省市规则包；
-- 工作日计算排除周末，但正式部署前仍需接入法定节假日表并核验送达规则；
+- 工作日计算已接入并校验 2026 年国务院节假日与调休表；其他年份没有已
+  核验日历时返回 `disputed/needs_legal_review`，不以普通周末规则猜测；
+- 系统用截止日 `23:59:59` 作为内部提醒边界，不代表线下受理窗口或电子
+  提交系统一定开放至该时点，最终提交可用时点仍需人工确认；
+- 2026 年 5 月公开的《道路交通事故处理程序规定》修改征求意见稿未作为
+  生效规则使用；规则包仍以当前有效的公安部令第 146 号为准；
 - 法律快照仅覆盖比赛主场景相关条款，不代替完整法律数据库或律师审核；
 - 车辆技术参数超标不自动等同于机动车属性，最终结论仍需登记、鉴定、
   产品属性和当地管理规则共同支持。

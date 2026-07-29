@@ -458,9 +458,11 @@ class EvidenceStore:
 
     def audit(
         self, case_id: str, event_type: str, payload: dict[str, Any], actor: str
-    ) -> None:
+    ) -> str:
         with self.transaction() as db:
-            self._audit_in_transaction(db, case_id, event_type, payload, actor)
+            return self._audit_in_transaction(
+                db, case_id, event_type, payload, actor
+            )
 
     def list_audit_events(self, case_id: str) -> list[dict[str, Any]]:
         with self.connect() as db:
@@ -538,14 +540,17 @@ class EvidenceStore:
         event_type: str,
         payload: dict[str, Any],
         actor: str = "system",
-    ) -> None:
-        db.execute(
+    ) -> str:
+        cursor = db.execute(
             """
             INSERT INTO audit_events(case_id, event_type, actor, payload_json, created_at)
             VALUES (?, ?, ?, ?, ?)
             """,
             (case_id, event_type, actor, _json(payload), utc_now()),
         )
+        if cursor.lastrowid is None:
+            raise RuntimeError("Audit insert did not return a row ID.")
+        return f"AUDIT-{cursor.lastrowid}"
 
 
 def _json(value: Any) -> str:

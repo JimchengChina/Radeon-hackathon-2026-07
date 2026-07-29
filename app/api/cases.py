@@ -253,4 +253,31 @@ def create_app(
             if retriever:
                 retriever.close()
 
+    @app.post("/workflows/{thread_id}/approval")
+    async def decide_workflow_approval(thread_id: str, request: Request):
+        retriever = orchestrator = None
+        try:
+            payload = await request.json()
+            if not payload.get("approver"):
+                raise HTTPException(status_code=400, detail="approver is required")
+            retriever, orchestrator = with_orchestrator()
+            return await run_in_threadpool(
+                orchestrator.decide_approval,
+                thread_id,
+                decision=str(payload.get("decision", "")),
+                approver=str(payload["approver"]),
+                comments=str(payload.get("comments", "")),
+            )
+        except HTTPException:
+            raise
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        finally:
+            if orchestrator:
+                orchestrator.close()
+            if retriever:
+                retriever.close()
+
     return app
