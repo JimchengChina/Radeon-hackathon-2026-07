@@ -1,5 +1,4 @@
 """Structured evidence, inference, task, and audit schemas."""
-"""Shared typed contracts."""
 
 from app.schemas.evidence import (
     EvidenceConflict,

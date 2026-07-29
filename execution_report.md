@@ -2,6 +2,11 @@
 
 执行日期：2026-07-28；最终本机复验：2026-07-29（UTC+8）
 
+> 2026-07-29 已完成后续 AGT-01 至 AGT-08 三类业务 Agent。为保留本报告
+> 的阶段性审计记录，详细实现、测试和降级项另见
+> `docs/business_agents_execution_report.md`。当前全量验收为 57 passed，
+> Ruff 与 mypy 均通过。
+
 ## 1. 现有成果审计
 
 - 目标仓库：`accident-rights-agent`

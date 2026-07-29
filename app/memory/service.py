@@ -18,7 +18,7 @@ def bootstrap_case_memory(
         initial = {
             "verified": MemoryFactStatus.CONFIRMED,
             "disputed": MemoryFactStatus.DISPUTED,
-        }.get(fact.get("status"), MemoryFactStatus.UNVERIFIED)
+        }.get(str(fact.get("status")), MemoryFactStatus.UNVERIFIED)
         memory.register_fact(fact["fact_id"], status=initial)
     existing = memory.latest_capsule()
     if existing:
@@ -28,15 +28,11 @@ def bootstrap_case_memory(
         fact_id for conflict in conflicts for fact_id in conflict["fact_ids"]
     }
     capsule = CaseCapsule(
-        confirmed_facts=[
-            fact for fact in facts if fact.get("status") == "verified"
-        ],
-        disputed_facts=[
-            fact for fact in facts if fact["fact_id"] in disputed_ids
-        ],
+        confirmed_facts=[fact for fact in facts if fact.get("status") == "verified"],
+        disputed_facts=[fact for fact in facts if fact["fact_id"] in disputed_ids],
         missing_evidence=[],
         vehicle_classification={
-            "classification": "evidence_insufficient",
+            "classification": "insufficient_evidence",
             "confidence": 0.0,
         },
         liability_hypotheses=[],

@@ -24,10 +24,19 @@ class SourceKind(str, Enum):
 
 class SourceRole(str, Enum):
     ACCIDENT_DETERMINATION = "accident_determination"
+    DELIVERY_INFORMATION = "delivery_information"
     APPRAISAL_REPORT = "appraisal_report"
     VEHICLE_DOCUMENT = "vehicle_document"
+    VEHICLE_REGISTRATION = "vehicle_registration"
+    VEHICLE_CERTIFICATE_CCC = "vehicle_certificate_ccc"
+    VEHICLE_TECHNICAL_PARAMETERS = "vehicle_technical_parameters"
     SCENE_PHOTO = "scene_photo"
     DASHCAM_VIDEO = "dashcam_video"
+    ROAD_SIGNAL_EVIDENCE = "road_signal_evidence"
+    INQUIRY_RECORD = "inquiry_record"
+    MEDICAL_RECORD = "medical_record"
+    REPAIR_RECORD = "repair_record"
+    INSURANCE_POLICY = "insurance_policy"
     OTHER = "other"
 
 

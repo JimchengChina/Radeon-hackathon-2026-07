@@ -53,11 +53,11 @@ def build_retriever(
     embedding_provider: str | None = None,
     reranker_provider: str | None = None,
 ) -> HybridLegalRetriever:
-    selected_corpus = corpus_path or os.getenv(
-        "LEGAL_CORPUS_DB", "data/laws/legal_corpus.sqlite3"
+    selected_corpus: Path | str = (
+        corpus_path or os.getenv("LEGAL_CORPUS_DB") or "data/laws/legal_corpus.sqlite3"
     )
-    selected_qdrant = qdrant_path or os.getenv(
-        "QDRANT_PATH", "data/qdrant/legal"
+    selected_qdrant: Path | str = (
+        qdrant_path or os.getenv("QDRANT_PATH") or "data/qdrant/legal"
     )
     embedding = build_embedding(embedding_provider)
     return HybridLegalRetriever(

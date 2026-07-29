@@ -1,4 +1,3 @@
-"""Document, image, video, timeline, and evidence-graph processing."""
 """Evidence intake, reconstruction, provenance, and local VLM extraction."""
 
 from app.evidence.pipeline import EvidenceReconstructionPipeline

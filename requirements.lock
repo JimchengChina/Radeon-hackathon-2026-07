@@ -6,6 +6,7 @@ httpx==0.28.1
 jsonschema==4.26.0
 langgraph==1.0.8
 langgraph-checkpoint-sqlite==3.0.3
+mypy==2.3.0
 numpy==2.1.2
 opencv-python-headless==4.13.0.92
 Pillow==11.0.0
@@ -14,5 +15,6 @@ PyMuPDF==1.28.0
 pytest==9.0.2
 qdrant-client==1.16.2
 rank-bm25==0.2.2
+ruff==0.16.0
 sentence-transformers==5.2.0
 uvicorn==0.42.0

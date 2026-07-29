@@ -19,7 +19,6 @@ from app.schemas.evidence import (
     utc_now,
 )
 
-
 SCHEMA_VERSION = 1
 
 
@@ -297,7 +296,9 @@ class EvidenceStore:
                 )
             db.execute("DELETE FROM evidence_nodes WHERE source_id = ?", (source_id,))
 
-    def list_nodes(self, case_id: str, source_id: str | None = None) -> list[dict[str, Any]]:
+    def list_nodes(
+        self, case_id: str, source_id: str | None = None
+    ) -> list[dict[str, Any]]:
         query = "SELECT * FROM evidence_nodes WHERE case_id = ?"
         parameters: list[Any] = [case_id]
         if source_id:
@@ -461,6 +462,27 @@ class EvidenceStore:
         with self.transaction() as db:
             self._audit_in_transaction(db, case_id, event_type, payload, actor)
 
+    def list_audit_events(self, case_id: str) -> list[dict[str, Any]]:
+        with self.connect() as db:
+            rows = db.execute(
+                """
+                SELECT id, case_id, event_type, actor, payload_json, created_at
+                FROM audit_events WHERE case_id = ? ORDER BY id
+                """,
+                (case_id,),
+            ).fetchall()
+        return [
+            {
+                **{
+                    key: value
+                    for key, value in dict(row).items()
+                    if key != "payload_json"
+                },
+                "payload": json.loads(row["payload_json"]),
+            }
+            for row in rows
+        ]
+
     def export_case(self, case_id: str) -> dict[str, Any]:
         with self.connect() as db:
             case = db.execute(
@@ -488,6 +510,7 @@ class EvidenceStore:
             "timeline": [_timeline_row(row) for row in timeline],
             "conflicts": [_conflict_row(row) for row in conflicts],
             "processing_runs": [_run_row(row) for row in runs],
+            "audit_events": self.list_audit_events(case_id),
         }
 
     @staticmethod

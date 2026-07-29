@@ -8,7 +8,7 @@ import json
 import re
 import sqlite3
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
@@ -16,18 +16,23 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from app.agents.intake import assess_intake
+from app.agents.intake import assess_business_intake
+from app.agents.liability import LiabilityAgent
+from app.agents.model_adapter import (
+    AgentModelAdapter,
+    DeterministicAgentModelAdapter,
+)
+from app.agents.vehicle_nature import VehicleNatureAgent
 from app.evidence.workspace import CaseWorkspace
 from app.graph.verifier import CaseVerifier
 from app.memory.context_builder import ContextBuilder
 from app.memory.service import bootstrap_case_memory
 from app.memory.store import CaseMemoryStore
-from app.rag.corpus import LegalCorpusStore
 from app.rag.retrieval import HybridLegalRetriever
+from app.schemas.business import VehicleNatureResult
 from app.schemas.legal import LegalCitation
 from app.schemas.memory import CaseCapsule
 from app.schemas.orchestration import CaseState, NodeResult, NodeStatus, utc_now
-
 
 NODE_TIMEOUTS = {
     "intake_complete": 10,
@@ -97,9 +102,13 @@ class CaseOrchestrator:
         workspace: CaseWorkspace,
         retriever: HybridLegalRetriever,
         checkpoint_path: Path | str = Path("data/checkpoints/orchestrator.sqlite3"),
+        model_adapter: AgentModelAdapter | None = None,
     ):
         self.workspace = workspace
         self.retriever = retriever
+        self.model_adapter = model_adapter or DeterministicAgentModelAdapter()
+        self.vehicle_agent = VehicleNatureAgent(model_adapter=self.model_adapter)
+        self.liability_agent = LiabilityAgent(model_adapter=self.model_adapter)
         self.checkpoint_path = Path(checkpoint_path)
         self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         self._checkpoint_connection = sqlite3.connect(
@@ -121,9 +130,7 @@ class CaseOrchestrator:
             "rights_workflow": self._rights_workflow,
             "verifier": self._verifier,
             "human_approval": self._human_approval,
-            "missing_evidence": lambda state: self._branch(
-                state, "missing_evidence"
-            ),
+            "missing_evidence": lambda state: self._branch(state, "missing_evidence"),
             "legal_conflict": lambda state: self._branch(state, "legal_conflict"),
             "low_confidence": lambda state: self._branch(state, "low_confidence"),
             "node_failed": lambda state: self._branch(state, "node_failed"),
@@ -209,15 +216,15 @@ class CaseOrchestrator:
             "node_results": {},
             "legal_queries": [],
             "legal_citations": [],
+            "blocking_issues": [],
+            "missing_evidence": [],
             "warnings": [],
             "errors": [],
         }
         graph = self.compile(
             interrupt_after=[interrupt_after] if interrupt_after else None
         )
-        return graph.invoke(
-            initial, {"configurable": {"thread_id": selected_thread}}
-        )
+        return graph.invoke(initial, {"configurable": {"thread_id": selected_thread}})
 
     def resume(self, thread_id: str) -> dict[str, Any]:
         graph = self.compile()
@@ -225,9 +232,7 @@ class CaseOrchestrator:
 
     def status(self, thread_id: str) -> dict[str, Any]:
         graph = self.compile()
-        snapshot = graph.get_state(
-            {"configurable": {"thread_id": thread_id}}
-        )
+        snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
         values = dict(snapshot.values or {})
         return {
             "thread_id": thread_id,
@@ -252,7 +257,7 @@ class CaseOrchestrator:
         worker: Callable[[dict[str, Any]], dict[str, Any]],
     ) -> Callable[[CaseState], dict[str, Any]]:
         def run(state: CaseState) -> dict[str, Any]:
-            state_dict = dict(state)
+            state_dict: dict[str, Any] = dict(state)
             started = utc_now()
             inputs_hash = _stable_hash(state_dict)
             warnings: list[str] = []
@@ -267,9 +272,7 @@ class CaseOrchestrator:
                         attempt == 0
                         and state_dict.get("simulate_json_error_at") == name
                     ):
-                        raise SchemaNodeError(
-                            "simulated malformed JSON/schema output"
-                        )
+                        raise SchemaNodeError("simulated malformed JSON/schema output")
                     with concurrent.futures.ThreadPoolExecutor(
                         max_workers=1
                     ) as executor:
@@ -308,9 +311,7 @@ class CaseOrchestrator:
                     outputs = {"route": "node_failed"}
                     break
             finished = utc_now()
-            duration_ms = round(
-                (time.perf_counter() - started_monotonic) * 1000, 3
-            )
+            duration_ms = round((time.perf_counter() - started_monotonic) * 1000, 3)
             result = NodeResult(
                 status=status,
                 started_at=started,
@@ -342,10 +343,35 @@ class CaseOrchestrator:
 
     def _intake_complete(self, state: dict[str, Any]) -> dict[str, Any]:
         store = self.workspace.store(state["case_id"])
-        assessment = assess_intake(store.list_sources(state["case_id"]))
+        exported = store.export_case(state["case_id"])
+        assessment = assess_business_intake(
+            store.list_sources(state["case_id"]),
+            exported["facts"],
+            evidence_nodes=exported["evidence_nodes"],
+            conflicts=exported["conflicts"],
+        )
+        store.audit(
+            state["case_id"],
+            "business_intake_completed",
+            {
+                "uploaded_count": len(assessment.uploaded_materials),
+                "blocking_issues": [
+                    item.model_dump(mode="json") for item in assessment.blocking_issues
+                ],
+                "route_hint": assessment.route_hint,
+            },
+            "case_intake_agent",
+        )
         return {
             "route": "evidence_ready",
             "intake_assessment": assessment.to_dict(),
+            "blocking_issues": [
+                item.model_dump(mode="json") for item in assessment.blocking_issues
+            ],
+            "missing_evidence": [
+                item.model_dump(mode="json")
+                for item in assessment.missing_required_materials
+            ],
         }
 
     def _evidence_ready(self, state: dict[str, Any]) -> dict[str, Any]:
@@ -368,12 +394,11 @@ class CaseOrchestrator:
             "机动车与非机动车事故赔偿路径以及交强险商业险顺序",
             "事故认定复核期限和重新鉴定期限",
             "两轮电动车车辆属性国家标准与司法认定",
+            "路口信号灯 标志标线 让行义务 逆行 横穿 观察 制动 原因力",
         ]
         citations: dict[str, LegalCitation] = {}
         for query in queries:
-            for citation in self.retriever.citations(
-                query, top_k=4, candidate_k=10
-            ):
+            for citation in self.retriever.citations(query, top_k=4, candidate_k=10):
                 citations[citation.source_id] = citation
         route = "vehicle_nature" if citations else "legal_conflict"
         return {
@@ -387,9 +412,7 @@ class CaseOrchestrator:
     def _memory_context(
         self, state: dict[str, Any], task: str, node_name: str
     ) -> tuple[CaseMemoryStore, CaseCapsule, dict[str, Any]]:
-        memory, capsule = bootstrap_case_memory(
-            self.workspace, state["case_id"]
-        )
+        memory, capsule = bootstrap_case_memory(self.workspace, state["case_id"])
         evidence_facts = self.workspace.store(state["case_id"]).list_facts(
             state["case_id"]
         )
@@ -410,51 +433,76 @@ class CaseOrchestrator:
         memory, capsule, context = self._memory_context(
             state, "判断两轮车辆法律属性、登记与技术参数证据", "vehicle_nature"
         )
-        text = json.dumps(context["facts"], ensure_ascii=False)
-        speed_match = re.search(r"(?:最高设计时速|最高车速)\D{0,8}(\d+)", text)
-        power_match = re.search(r"(?:额定功率|电机功率)\D{0,8}(\d+)", text)
-        has_over_limit = bool(
-            (speed_match and int(speed_match.group(1)) > 25)
-            or (power_match and int(power_match.group(1)) > 400)
+        store = self.workspace.store(state["case_id"])
+        exported = store.export_case(state["case_id"])
+        facts = _facts_with_memory_status(memory, exported["facts"])
+        citations = [
+            LegalCitation.model_validate(item)
+            for item in state.get("legal_citations", [])
+        ]
+        result = self.vehicle_agent.run(
+            facts=facts,
+            legal_citations=citations,
+            conflicts=exported["conflicts"],
+            accident_date=_extract_accident_date(exported["facts"]),
         )
-        registered_non_motor = "登记类型" in text and "电动自行车" in text
-        if has_over_limit:
-            classification = "suspected_motor_vehicle"
-            confidence = 0.68 if registered_non_motor else 0.72
-            warning = "技术参数超标不当然等于法律属性已确定"
-        elif registered_non_motor:
-            classification = "non_motor_vehicle"
-            confidence = 0.76
-            warning = "仍需核验是否改装、产品公告和鉴定程序"
-        else:
-            classification = "evidence_insufficient"
-            confidence = 0.35
-            warning = "缺少登记、合格证或车辆属性鉴定材料"
-        output = {
-            "classification": classification,
-            "confidence": confidence,
-            "warning": warning,
-            "missing_evidence": (
-                []
-                if has_over_limit or registered_non_motor
-                else ["车辆合格证", "登记/号牌类型", "车辆属性鉴定意见"]
-            ),
+        output = result.model_dump(mode="json")
+        compact = {
+            "classification": result.classification.value,
+            "confidence": result.confidence,
+            "conclusion_status": result.conclusion_status,
+            "warning": result.warning,
         }
         updated = capsule.model_copy(
             update={
                 "vehicle_classification": output,
-                "citations": [
-                    LegalCitation.model_validate(item)
-                    for item in state.get("legal_citations", [])
-                ][:8],
+                "missing_evidence": [item.reason for item in result.missing_evidence],
+                "citations": citations[:8],
                 "last_updated_by": "vehicle_nature",
                 "version": capsule.version + 1,
             }
         )
         memory.save_capsule(updated)
+        memory.append_event(
+            "vehicle_nature_completed",
+            "vehicle_nature_agent",
+            {
+                "classification": result.classification.value,
+                "confidence": result.confidence,
+                "conclusion_status": result.conclusion_status,
+                "supporting_fact_ids": [
+                    item.fact_id for item in result.supporting_facts
+                ],
+                "ruleset_id": self.vehicle_agent.rule_engine.ruleset_id,
+            },
+        )
+        store.audit(
+            state["case_id"],
+            "vehicle_nature_completed",
+            {
+                "classification": result.classification.value,
+                "confidence": result.confidence,
+                "fact_ids": [
+                    item.fact_id
+                    for item in [
+                        *result.supporting_facts,
+                        *result.contradicting_facts,
+                    ]
+                ],
+                "law_ids": [item.source_id for item in result.legal_basis],
+            },
+            "vehicle_nature_agent",
+        )
         return {
-            "route": "liability" if confidence >= 0.5 else "low_confidence",
-            "vehicle_classification": output,
+            "route": "liability",
+            "vehicle_classification": compact,
+            "vehicle_nature_result": output,
+            "parameter_comparison": [
+                item.model_dump(mode="json") for item in result.parameter_comparison
+            ],
+            "missing_evidence": [
+                item.model_dump(mode="json") for item in result.missing_evidence
+            ],
             "case_capsule": updated.model_dump(mode="json"),
             "context_metrics": {
                 "before_tokens": context["before_token_count"],
@@ -467,55 +515,84 @@ class CaseOrchestrator:
         memory, capsule, context = self._memory_context(
             state, "分析违法行为、原因力、事故责任与赔偿路径", "liability"
         )
-        evidence_ids = [
-            node_id
-            for fact in context["facts"]
-            for node_id in fact.get("source_node_ids", [])
-        ][:8]
-        citation_ids = [
-            item["source_id"] for item in state.get("legal_citations", [])
-        ][:8]
-        if not evidence_ids:
-            return {"route": "missing_evidence"}
-        classification = state["vehicle_classification"]["classification"]
-        regime = (
-            "pending_vehicle_classification"
-            if classification == "suspected_motor_vehicle"
-            else (
-                "motor_vehicle_vs_non_motor_vehicle"
-                if classification == "non_motor_vehicle"
-                else "motor_vehicle_between_motor_vehicles"
-            )
+        store = self.workspace.store(state["case_id"])
+        exported = store.export_case(state["case_id"])
+        facts = _facts_with_memory_status(memory, exported["facts"])
+        citations = [
+            LegalCitation.model_validate(item)
+            for item in state.get("legal_citations", [])
+        ]
+        vehicle_result = VehicleNatureResult.model_validate(
+            state["vehicle_nature_result"]
+        )
+        result = self.liability_agent.run(
+            facts=facts,
+            legal_citations=citations,
+            vehicle_nature=vehicle_result,
+            conflicts=exported["conflicts"],
         )
         hypotheses = [
-            {
-                "label": "双方同等责任",
-                "probability": 0.55,
-                "certainty": "qualified",
-                "evidence_ids": evidence_ids,
-                "citation_ids": citation_ids,
-                "compensation_regime": regime,
-            },
-            {
-                "label": "两轮车辆主要责任、机动车次要责任",
-                "probability": 0.45,
-                "certainty": "qualified",
-                "evidence_ids": evidence_ids,
-                "citation_ids": citation_ids,
-                "compensation_regime": regime,
-            },
+            item.model_dump(mode="json") for item in result.liability_hypotheses
         ]
         updated = capsule.model_copy(
             update={
                 "liability_hypotheses": hypotheses,
+                "missing_evidence": [item.reason for item in result.missing_evidence],
                 "last_updated_by": "liability",
                 "version": capsule.version + 1,
             }
         )
         memory.save_capsule(updated)
+        memory.append_event(
+            "liability_completed",
+            "liability_agent",
+            {
+                "responsibility_probabilities": (result.responsibility_probabilities),
+                "compensation_regime": result.compensation_regime.value,
+                "unique_conclusion_blocked": (
+                    result.uncertainty.unique_conclusion_blocked
+                ),
+            },
+        )
+        store.audit(
+            state["case_id"],
+            "liability_completed",
+            {
+                "hypotheses": [
+                    {
+                        "id": item.hypothesis_id,
+                        "probability": item.probability,
+                    }
+                    for item in result.liability_hypotheses
+                ],
+                "evidence_ids": sorted(
+                    {
+                        evidence_id
+                        for item in result.key_evidence
+                        for evidence_id in item.evidence_ids
+                    }
+                ),
+                "law_ids": [item.source_id for item in result.legal_basis],
+            },
+            "liability_agent",
+        )
+        payload = result.model_dump(mode="json")
         return {
-            "route": "rights_workflow",
+            "route": (
+                "missing_evidence"
+                if result.uncertainty.unique_conclusion_blocked
+                else "rights_workflow"
+            ),
             "liability_hypotheses": hypotheses,
+            "liability_result": payload,
+            "violation_matrix": payload["violation_matrix"],
+            "causation_matrix": payload["causation_matrix"],
+            "responsibility_probabilities": (payload["responsibility_probabilities"]),
+            "accident_responsibility": payload["accident_responsibility"],
+            "civil_compensation_allocation": (payload["civil_compensation_allocation"]),
+            "insurance_payment_estimate": (payload["insurance_payment_estimate"]),
+            "counterfactual_analysis": payload["counterfactual_analysis"],
+            "missing_evidence": payload["missing_evidence"],
             "case_capsule": updated.model_dump(mode="json"),
             "context_metrics": {
                 "before_tokens": context["before_token_count"],
@@ -529,9 +606,7 @@ class CaseOrchestrator:
             state, "识别复核与重新鉴定期限，形成待人工批准任务", "rights_workflow"
         )
         text = json.dumps(context["facts"], ensure_ascii=False)
-        date_match = re.search(
-            r"(?:送达日期|送达时间)\D{0,5}(\d{4}-\d{2}-\d{2})", text
-        )
+        date_match = re.search(r"(?:送达日期|送达时间)\D{0,5}(\d{4}-\d{2}-\d{2})", text)
         deadlines: list[dict[str, Any]] = []
         if date_match:
             served = date.fromisoformat(date_match.group(1))
@@ -619,3 +694,41 @@ class CaseOrchestrator:
             "warnings": [warning],
             "document_status": "draft",
         }
+
+
+def _extract_accident_date(facts: list[dict[str, Any]]) -> date | None:
+    for fact in facts:
+        text = " ".join(
+            str(fact.get(key, "")) for key in ("statement", "predicate", "value")
+        )
+        if not any(keyword in text for keyword in ("事故日期", "事故时间", "事发时间")):
+            continue
+        match = re.search(r"(\d{4})[-年/](\d{1,2})[-月/](\d{1,2})日?", text)
+        if match:
+            try:
+                return date(
+                    int(match.group(1)),
+                    int(match.group(2)),
+                    int(match.group(3)),
+                )
+            except ValueError:
+                continue
+    return None
+
+
+def _facts_with_memory_status(
+    memory: CaseMemoryStore, facts: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Project append-only Fact Memory status into the shared fact payload."""
+
+    projected = []
+    for fact in facts:
+        item = dict(fact)
+        try:
+            item["status"] = memory.fact_status(str(fact["fact_id"])).value
+        except KeyError:
+            # bootstrap_case_memory registers all current Evidence Graph facts;
+            # this fallback remains fail-soft for a concurrent evidence append.
+            item["status"] = str(fact.get("status", "unverified"))
+        projected.append(item)
+    return projected

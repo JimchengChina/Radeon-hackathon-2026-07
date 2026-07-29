@@ -6,12 +6,11 @@ import hashlib
 import json
 import re
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Iterable
 
 from app.schemas.legal import LegalChunk, LegalDocument, LegalStatus
-
 
 CORPUS_SCHEMA_VERSION = 1
 ARTICLE_PATTERN = re.compile(
@@ -42,15 +41,19 @@ def split_legal_text(
     cleaned = clean_legal_text(text)
     matches = list(ARTICLE_PATTERN.finditer(cleaned))
     if not matches:
-        return [
-            {
-                "article_no": None,
-                "paragraph_no": None,
-                "item_no": None,
-                "page_or_location": page_or_location,
-                "text": cleaned,
-            }
-        ] if cleaned else []
+        return (
+            [
+                {
+                    "article_no": None,
+                    "paragraph_no": None,
+                    "item_no": None,
+                    "page_or_location": page_or_location,
+                    "text": cleaned,
+                }
+            ]
+            if cleaned
+            else []
+        )
     sections: list[dict[str, str | None]] = []
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(cleaned)
@@ -66,9 +69,7 @@ def split_legal_text(
                     "paragraph_no": (
                         f"第{paragraph_index}款" if len(paragraphs) > 1 else None
                     ),
-                    "item_no": (
-                        f"第{item_match.group(1)}项" if item_match else None
-                    ),
+                    "item_no": (f"第{item_match.group(1)}项" if item_match else None),
                     "page_or_location": page_or_location,
                     "text": paragraph,
                 }
@@ -241,9 +242,7 @@ class LegalCorpusStore:
             rows = db.execute(
                 "SELECT payload_json FROM legal_chunks ORDER BY source_id"
             ).fetchall()
-        chunks = [
-            LegalChunk.model_validate_json(row["payload_json"]) for row in rows
-        ]
+        chunks = [LegalChunk.model_validate_json(row["payload_json"]) for row in rows]
         filtered: list[LegalChunk] = []
         for chunk in chunks:
             if jurisdiction and chunk.jurisdiction != jurisdiction:

@@ -24,7 +24,6 @@ from app.evidence.workspace import CaseWorkspace
 from app.schemas.evidence import (
     EvidenceNode,
     Fact,
-    FactStatus,
     ProcessingStatus,
     SourceKind,
     TimelineEvent,
@@ -214,8 +213,8 @@ class EvidenceReconstructionPipeline:
             video = parse_video(source, path, derived_dir)
             for node in video.nodes:
                 store.add_node(node)
-            facts: list[Fact] = []
-            events: list[TimelineEvent] = []
+            video_facts: list[Fact] = []
+            video_events: list[TimelineEvent] = []
             pairs = list(zip(video.nodes, video.frame_paths, strict=True))
             timestamp_by_node = {
                 node.node_id: float(node.locator["timestamp_seconds"])
@@ -223,7 +222,7 @@ class EvidenceReconstructionPipeline:
             }
             for position, node in enumerate(video.nodes, start=1):
                 timestamp = timestamp_by_node[node.node_id]
-                events.append(
+                video_events.append(
                     TimelineEvent(
                         event_id=f"EVENT-{node.node_id[5:]}",
                         case_id=source.case_id,
@@ -239,14 +238,14 @@ class EvidenceReconstructionPipeline:
                 self._record_response(
                     response_dir, source.source_id, response_index, result
                 )
-                facts.extend(result.facts)
+                video_facts.extend(result.facts)
                 for event in result.timeline_events:
                     timestamps = [
                         timestamp_by_node[node_id]
                         for node_id in event.source_node_ids
                         if node_id in timestamp_by_node
                     ]
-                    events.append(
+                    video_events.append(
                         TimelineEvent(
                             event_id=event.event_id,
                             case_id=event.case_id,
@@ -258,7 +257,7 @@ class EvidenceReconstructionPipeline:
                             created_at=event.created_at,
                         )
                     )
-            return list(video.nodes), facts, events
+            return list(video.nodes), video_facts, video_events
 
         raise ValueError(f"Unsupported source kind: {source.kind}")
 

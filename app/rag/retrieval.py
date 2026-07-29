@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Sequence
 
 from rank_bm25 import BM25Okapi
 
@@ -76,9 +75,7 @@ class HybridLegalRetriever:
         ][:candidate_k]
         fused: dict[str, float] = {}
         for rank, (chunk, _score) in enumerate(lexical_rank, start=1):
-            fused[chunk.source_id] = fused.get(chunk.source_id, 0.0) + 1.0 / (
-                60 + rank
-            )
+            fused[chunk.source_id] = fused.get(chunk.source_id, 0.0) + 1.0 / (60 + rank)
         for rank, (source_id, _score) in enumerate(dense_rank, start=1):
             fused[source_id] = fused.get(source_id, 0.0) + 1.0 / (60 + rank)
         candidates = sorted(
@@ -101,8 +98,25 @@ class HybridLegalRetriever:
             reverse=True,
         )[:top_k]
 
-    def citations(self, query: str, **kwargs: object) -> list[LegalCitation]:
-        return [hit.citation() for hit in self.search(query, **kwargs)]
+    def citations(
+        self,
+        query: str,
+        *,
+        top_k: int = 4,
+        candidate_k: int = 10,
+        jurisdiction: str = "中华人民共和国",
+        document_types: set[str] | None = None,
+    ) -> list[LegalCitation]:
+        return [
+            hit.citation()
+            for hit in self.search(
+                query,
+                top_k=top_k,
+                candidate_k=candidate_k,
+                jurisdiction=jurisdiction,
+                document_types=document_types,
+            )
+        ]
 
     def close(self) -> None:
         self.vector_index.close()

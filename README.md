@@ -2,13 +2,15 @@
 
 比赛版目标：在 AMD Radeon GPU + ROCm 上全流程本地运行的交通事故证据还原、责任分析与权益任务 Agent。
 
-当前仓库已完成三个阶段：
+当前仓库已完成四个阶段：
 
 1. AMD 环境核验、本地多模态模型服务、冒烟验证和基线性能；
 2. Case Intake、不可变原始文件、PDF/图片/短视频还原、Evidence Graph、
    本地 VLM 事实抽取、时间线、冲突检测与审计记录。
 3. 版本化法律 RAG、四层动态案件记忆、LangGraph 状态编排、SQLite
    断点恢复、Verifier 与 Human Approval。
+4. 业务层材料完整性、两轮车辆属性、违法/原因力/多假设责任、事故责任/
+   民事赔偿/保险支付三对象拆分，以及证据缺口反事实分析。
 
 核心模型调用必须指向 `http://127.0.0.1:8000/v1`，禁止使用公共
 Qwen、DeepSeek 或其他远程模型 API。
@@ -49,10 +51,15 @@ Qwen3-VL 已在四小时兼容性门内通过，因此没有切换到 Qwen2.5-VL
 app/
   graph/workflow.py               LangGraph 状态图与 SQLite 恢复
   graph/verifier.py               引用、证据、一致性和风险语言校验
+  agents/intake.py                业务材料完整性与补件路由
+  agents/vehicle_nature.py        四分类车辆属性与多假设
+  agents/liability.py             违法、原因力、责任分布与反事实
+  agents/model_adapter.py         可复现 Fake / 本地 vLLM 解释适配器
   memory/                         四层记忆、事件日志与保护字段
   policy/local_only.py           本地端点强制器
   rag/                            法律语料、Qdrant、混合检索与重排
   schemas/                        Evidence/Legal/Memory/NodeResult 契约
+  tools/vehicle_rules.py          版本化、确定性车辆参数比较
 artifacts/                        环境、冒烟和性能记录（默认不提交）
 benchmarks/
   baseline.py                    流式基线性能脚本
@@ -81,6 +88,7 @@ scripts/
   verify_local_only.sh           扫描远程模型调用并检查监听地址
 tests/
   rag/ memory/ graph/            新增模块单元与集成验收
+  agents/                         AGT-01 至 AGT-08 的 18 项业务测试
 ```
 
 ## Case Intake 与证据还原
@@ -294,6 +302,93 @@ Verifier 检查 Evidence ID、法律引用有效期、车辆属性与赔偿路�
 事实相容性、无证据确定性断言和保护字段。人工批准前，权益任务与文书只能
 保持 `draft`，不得出现“已提交”或“已发送”。
 
+## 三类业务 Agent（AGT-01 至 AGT-08）
+
+业务 Agent 不重新解析原始材料。它们共享同一 `CaseState`、Evidence
+Graph、Fact Memory、Case Capsule 和 `LegalCitation`，并把结果写回
+SQLite 审计日志。
+
+### Case Intake Agent
+
+`assess_business_intake` 在既有证据还原结果上输出严格
+`CaseIntakeResult`：
+
+- `uploaded_materials`
+- `missing_required_materials`
+- `missing_optional_materials`
+- `quality_issues`
+- `blocking_issues`
+- `next_collection_actions`
+- `route_hint`
+
+每个缺失项都包含 `reason / required_for / priority /
+collection_method / related_agent / blocks_conclusions`。没有 Evidence Node
+或 Fact 时进入 `missing_evidence`；仅缺登记、鉴定、信号相位等材料时仍可
+继续多假设分析，但相应确定性结论被阻断。
+
+### Vehicle Nature Agent
+
+`VehicleNatureResult.classification` 只允许：
+
+```text
+non_motor_vehicle
+suspected_motor_vehicle
+motor_vehicle
+insufficient_evidence
+```
+
+`config/vehicle_parameter_rules.json` 版本化比较设计最高车速、整车质量、
+电机额定连续输出功率、蓄电池标称电压、脚踏骑行能力、防篡改/解除限速、
+车辆尺寸、合格证/CCC、号牌/登记和改装。规则工具只输出
+`compliant / non_compliant / unknown / conflicting / not_applicable`，
+不输出法律属性。
+
+当登记、鉴定或其他核心材料缺失时，技术参数不符合最多推动结果进入
+`suspected_motor_vehicle`；只有可引用的登记/鉴定事实和有效
+`LegalCitation` 才允许输出受限定的机动车或非机动车结论。所有结果至少
+携带两个 `VehicleNatureHypothesis`。
+
+### Liability Agent
+
+`LiabilityResult` 包含：
+
+```json
+{
+  "violation_matrix": [],
+  "causation_matrix": [],
+  "liability_hypotheses": [],
+  "responsibility_probabilities": {},
+  "accident_responsibility": {},
+  "civil_compensation_allocation": {},
+  "insurance_payment_estimate": {
+    "status": "insufficient_data"
+  },
+  "compensation_regime": "pending_vehicle_classification",
+  "counterfactual_analysis": [],
+  "uncertainty": {}
+}
+```
+
+违法矩阵对双方分别覆盖通行方向、车道、信号/标志、让行、速度、观察、
+制动、逆行、横穿、载人、夜间照明和改装。只有 Fact、Evidence 和有效法律
+引用同时存在时才使用 `confirmed`。
+
+原因力区分触发性、主要、次要、条件性和无因果关系，不按违法数量分责。
+责任概率由透明、可配置的规则分值与 softmax 基线生成，至少保留三个可比较
+方案且概率和为 1。关键证据缺失或冲突时，
+`unique_conclusion_blocked=true`，不选择唯一方案。
+
+`accident_responsibility`、`civil_compensation_allocation` 和
+`insurance_payment_estimate` 是三个独立 schema。缺保单、限额、条款或
+损失数据时，保险对象固定返回 `insufficient_data`，不生成金额。
+
+反事实分析固定覆盖路口监控、原始行车记录仪、车辆属性鉴定、信号相位、
+碰撞点/刹车痕迹；每一项只描述“若 A/B”的方向性影响，不补造证据。
+
+完整接口、状态流、示例和下一阶段 Rights Workflow 契约见
+`docs/BUSINESS_AGENTS_ARCHITECTURE.md`；AGT-01 至 AGT-08 验收见
+`docs/business_agents_execution_report.md`。
+
 ## 安装与测试
 
 Radeon Cloud 以 `config/radeon-validated-versions.txt` 为基础环境指纹。
@@ -302,6 +397,8 @@ Radeon Cloud 以 `config/radeon-validated-versions.txt` 为基础环境指纹。
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.lock
+.venv/bin/ruff check app tests
+.venv/bin/mypy app
 .venv/bin/pytest -q
 .venv/bin/python benchmarks/orchestrator.py
 ```
@@ -315,6 +412,12 @@ python3 -m venv .venv
   Radeon 目标实例仍需使用其 ROCm Python 环境重建索引，并另行记录 GPU
   时延、显存和并发表现；
 - 合成案件规模较小，上下文压缩比例不能代表长案件收益；
+- 责任概率仍是透明评分/softmax 工程基线，尚未使用保险或法律专家反馈做
+  概率校准，不应解释为司法结果概率；
+- 当前 Radeon 实例已销毁，本阶段 Fake/Deterministic adapter、schema、
+  规则和工作流已在本地验收；新业务节点的 Qwen3-VL 解释时延、ROCm
+  显存与稳定性需在下一次 Active Instance 中补测；
+- 车辆规则当前是全国规则包；属地登记管理差异尚未扩展为省市规则包；
 - 工作日计算排除周末，但正式部署前仍需接入法定节假日表并核验送达规则；
 - 法律快照仅覆盖比赛主场景相关条款，不代替完整法律数据库或律师审核；
 - 车辆技术参数超标不自动等同于机动车属性，最终结论仍需登记、鉴定、
