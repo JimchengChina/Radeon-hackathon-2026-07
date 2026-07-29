@@ -1,0 +1,941 @@
+"""Gradio Blocks UI for the local accident-rights workflow."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Generator
+
+from app.demo.business_cases import seed_experience_case
+from app.demo.golden_case import seed_golden_case
+from app.schemas.evidence import SourceRole
+from app.schemas.ui import PartyRole, WorkflowMode
+from app.services.case_service import CaseService
+from app.services.report_service import ReportService
+from app.services.workflow_service import WorkflowService
+from app.ui.view_models import (
+    approval_view,
+    audit_rows,
+    evidence_preview_choices,
+    evidence_timeline_rows,
+    liability_view,
+    progress_overview,
+    progress_rows,
+    rights_view,
+)
+
+SOURCE_HEADERS = [
+    "Evidence ID",
+    "文件名",
+    "类型",
+    "材料分类",
+    "大小",
+    "SHA256",
+    "处理状态",
+    "质量问题",
+]
+PROGRESS_HEADERS = [
+    "节点",
+    "状态",
+    "开始时间",
+    "结束时间",
+    "重试",
+    "简要输出",
+    "失败原因",
+]
+TIMELINE_HEADERS = [
+    "阶段",
+    "Fact ID",
+    "Source ID",
+    "Evidence Node ID",
+    "时间戳/页码",
+    "事实",
+    "置信度",
+    "状态",
+    "冲突",
+]
+AUDIT_HEADERS = [
+    "时间",
+    "actor",
+    "事件",
+    "case_id",
+    "node",
+    "inputs_hash",
+    "result",
+    "duration",
+    "related IDs",
+    "脱敏详情",
+]
+
+CSS = """
+:root { --brand: #0d6b4f; --paper: #f4f5f0; --ink: #17221e; }
+.gradio-container { max-width: 1500px !important; background: var(--paper); }
+.hero { padding: 24px 28px; border-radius: 20px; color: white;
+  background: linear-gradient(125deg, #0b5e47, #1b8060); margin-bottom: 14px; }
+.hero, .hero * { color: white !important; }
+.hero h1 { margin: 0 0 7px; font-size: 30px; }
+.hero p { margin: 0; opacity: .86; }
+.safety { border-left: 4px solid #d99a32; padding: 12px 16px;
+  background: #fff3d9; border-radius: 8px; }
+.status-card { border: 1px solid #dce3dc; border-radius: 14px; padding: 12px; }
+footer { display: none !important; }
+"""
+
+
+class GradioController:
+    def __init__(
+        self,
+        case_service: CaseService,
+        workflow_service: WorkflowService,
+        report_service: ReportService,
+    ):
+        self.cases = case_service
+        self.workflows = workflow_service
+        self.reports = report_service
+
+    def case_choices(self) -> list[tuple[str, str]]:
+        return [
+            (
+                f"{item.metadata.case_id} · "
+                f"{item.metadata.location or '未填写地点'} · "
+                f"{item.latest_workflow_status or '未运行'}",
+                item.metadata.case_id,
+            )
+            for item in self.cases.list_cases()
+        ]
+
+    def create_case(
+        self,
+        accident_time: str,
+        location: str,
+        jurisdiction: str,
+        party_role: str,
+        delivery_date: str,
+        files: Any,
+        default_role: str,
+    ) -> tuple[Any, ...]:
+        paths = _file_paths(files)
+        summary = self.cases.create_case(
+            accident_time=_parse_datetime(accident_time),
+            location=location,
+            jurisdiction=jurisdiction or "CN",
+            party_role=party_role,
+            manual_delivery_date=_parse_date(delivery_date),
+            files=paths,
+            default_role=default_role,
+        )
+        case_id = summary.metadata.case_id
+        return (
+            case_id,
+            "",
+            self._source_rows(case_id),
+            self._case_dropdown(case_id),
+            f"案件 `{case_id}` 已保存；尚未运行分析。",
+        )
+
+    def seed_fixture(self, fixture: str) -> tuple[Any, ...]:
+        if fixture == "golden":
+            case_id = seed_golden_case(self.cases.workspace)
+        else:
+            case_id, _ = seed_experience_case(
+                self.cases.workspace, fixture
+            )
+        return (
+            case_id,
+            "",
+            self._source_rows(case_id),
+            self._case_dropdown(case_id),
+            f"已载入明确标记为合成数据的 `{case_id}`。",
+        )
+
+    def load_case(self, case_id: str, mode: str) -> tuple[Any, ...]:
+        if not case_id:
+            raise ValueError("请选择案件。")
+        case = self.cases.export_case(case_id)
+        latest = self.cases.latest_thread(case_id) or {}
+        thread_id = str(latest.get("thread_id") or "")
+        state: dict[str, Any] = {}
+        overview: dict[str, Any] = {
+            "case_id": case_id,
+            "thread_id": thread_id or None,
+            "progress_percent": 0,
+            "current_node": "未运行",
+            "recoverable": False,
+        }
+        if thread_id:
+            try:
+                status = self.workflows.status(thread_id, mode=mode)
+                state = status["state"]
+                overview = progress_overview(
+                    state,
+                    recoverable=status["recoverable"],
+                    next_nodes=status["next"],
+                )
+            except Exception as exc:
+                overview["restore_warning"] = str(exc)
+        return (
+            case_id,
+            thread_id,
+            self._source_rows(case_id),
+            progress_rows(state),
+            overview,
+            evidence_timeline_rows(case),
+            self._evidence_dropdown(case),
+            liability_view(state),
+            rights_view(state),
+            approval_view(state),
+            audit_rows(case),
+            state,
+            f"已加载 `{case_id}`。",
+        )
+
+    def add_files(
+        self, case_id: str, files: Any, role: str
+    ) -> tuple[list[list[Any]], str]:
+        if not case_id:
+            raise ValueError("请先创建或选择案件。")
+        paths = _file_paths(files)
+        self.cases.ingest_files(case_id, paths, role=role)
+        return self._source_rows(case_id), f"已加入 {len(paths)} 份材料。"
+
+    def change_role(
+        self, case_id: str, source_id: str, role: str
+    ) -> tuple[list[list[Any]], str]:
+        self.cases.update_source_role(case_id, source_id, role)
+        return self._source_rows(case_id), (
+            f"{source_id} 的材料分类已修正为 {role}；原文件未被修改。"
+        )
+
+    def reconstruct(
+        self, case_id: str, mode: str
+    ) -> tuple[list[list[Any]], str]:
+        result = self.cases.reconstruct(case_id, mode=mode)
+        return self._source_rows(case_id), (
+            f"证据还原状态：{result['status']}；"
+            f"cache_hit={result.get('cache_hit', False)}；"
+            f"高成本解析重跑={result.get('high_cost_parser_reexecuted', False)}。"
+        )
+
+    def start(
+        self, case_id: str, mode: str
+    ) -> Generator[tuple[Any, ...], None, None]:
+        if not case_id:
+            raise ValueError("请先创建或选择案件。")
+        yield from self._workflow_updates(
+            self.workflows.run_incremental(case_id, mode=mode)
+        )
+
+    def resume(
+        self, thread_id: str, mode: str
+    ) -> Generator[tuple[Any, ...], None, None]:
+        if not thread_id:
+            raise ValueError("当前案件没有可恢复 thread_id。")
+        yield from self._workflow_updates(
+            self.workflows.resume_incremental(thread_id, mode=mode)
+        )
+
+    def pause(self, thread_id: str) -> str:
+        if not thread_id:
+            return "没有正在运行的 thread_id。"
+        self.workflows.request_stop(thread_id)
+        return "已请求安全停止；当前节点完成并写入 checkpoint 后暂停。"
+
+    def retry(self, thread_id: str, mode: str) -> tuple[Any, ...]:
+        if not thread_id:
+            raise ValueError("没有可重试的 thread_id。")
+        envelope = self.workflows.retry_failed(thread_id, mode=mode)
+        return self._render_workflow(envelope)
+
+    def filter_timeline(
+        self,
+        case_id: str,
+        phase: str,
+        source_filter: str,
+        status_filter: str,
+    ) -> list[list[Any]]:
+        case = self.cases.export_case(case_id)
+        return evidence_timeline_rows(
+            case,
+            phase=phase,
+            source_filter=source_filter,
+            status_filter=status_filter,
+        )
+
+    def preview_source(
+        self, case_id: str, source_id: str
+    ) -> tuple[str | None, str | None, str | None, dict[str, Any]]:
+        if not case_id or not source_id:
+            return None, None, None, {}
+        source = self.cases.workspace.store(case_id).get_source(source_id)
+        path = self.cases.workspace.resolve_source(source)
+        image = str(path) if source.kind.value == "image" else None
+        video = str(path) if source.kind.value == "video" else None
+        return str(path), image, video, source.to_dict()
+
+    def decide(
+        self,
+        thread_id: str,
+        mode: str,
+        decision: str,
+        approver: str,
+        comments: str,
+    ) -> tuple[dict[str, Any], dict[str, Any], str]:
+        try:
+            result = self.workflows.decide_approval(
+                thread_id,
+                decision=decision,
+                approver=approver,
+                comments=comments,
+                mode=mode,
+            )
+            state = result["state"]
+            return (
+                approval_view(state),
+                state,
+                "审批已记录。批准仅代表 approved_for_manual_submission，"
+                "系统不会自动标记 submitted/sent。",
+            )
+        except Exception as exc:
+            try:
+                state = self.workflows.state(thread_id, mode=mode)
+            except Exception:
+                state = {}
+            return approval_view(state), state, f"审批未生效：{exc}"
+
+    @staticmethod
+    def approval_button_state(
+        decision: str, state: dict[str, Any]
+    ):
+        import gradio as gr
+
+        enabled = decision != "approved" or approval_view(
+            state or {}
+        )["can_approve"]
+        return gr.Button(interactive=enabled)
+
+    def export_report(
+        self, case_id: str, state: dict[str, Any]
+    ) -> tuple[str, str, str]:
+        if not case_id:
+            raise ValueError("请选择案件。")
+        artifact = self.reports.export(case_id, state or {})
+        return (
+            str(artifact.markdown_path),
+            str(artifact.html_path),
+            f"报告 v{artifact.version} 已生成并写入审计日志 "
+            f"{artifact.audit_event_id}。",
+        )
+
+    def refresh_audit(
+        self,
+        case_id: str,
+        node_filter: str,
+        event_filter: str,
+        result_filter: str,
+    ) -> list[list[Any]]:
+        return audit_rows(
+            self.cases.export_case(case_id),
+            node_filter=node_filter,
+            event_filter=event_filter,
+            result_filter=result_filter,
+        )
+
+    def _workflow_updates(
+        self, updates: Generator[dict[str, Any], None, None]
+    ) -> Generator[tuple[Any, ...], None, None]:
+        for envelope in updates:
+            yield self._render_workflow(envelope)
+
+    def _render_workflow(
+        self, envelope: dict[str, Any]
+    ) -> tuple[Any, ...]:
+        state = envelope["state"]
+        case = self.cases.export_case(envelope["case_id"])
+        overview = progress_overview(
+            state,
+            recoverable=envelope["recoverable"],
+            next_nodes=envelope["next"],
+        )
+        overview.update(
+            {
+                "elapsed_seconds": envelope["elapsed_seconds"],
+                "node_durations_ms": envelope["node_durations_ms"],
+                "paused": envelope["paused"],
+            }
+        )
+        return (
+            envelope["thread_id"],
+            progress_rows(state),
+            overview,
+            state,
+            liability_view(state),
+            rights_view(state),
+            approval_view(state),
+            audit_rows(case),
+            (
+                f"当前节点 `{envelope['current_node']}`；"
+                f"总进度 {float(envelope['progress']) * 100:.0f}%；"
+                f"可恢复={envelope['recoverable']}；"
+                f"失败={envelope['failure_count']}，警告={envelope['warning_count']}。"
+            ),
+        )
+
+    def _source_rows(self, case_id: str) -> list[list[Any]]:
+        return [
+            [
+                item.source_id,
+                item.original_name,
+                item.kind,
+                item.role,
+                _human_bytes(item.size_bytes),
+                item.sha256,
+                item.processing_status,
+                "; ".join(item.quality_issues),
+            ]
+            for item in self.cases.sources(case_id)
+        ]
+
+    def _case_dropdown(self, case_id: str):
+        import gradio as gr
+
+        return gr.Dropdown(choices=self.case_choices(), value=case_id)
+
+    @staticmethod
+    def _evidence_dropdown(case: dict[str, Any]):
+        import gradio as gr
+
+        choices = evidence_preview_choices(case)
+        return gr.Dropdown(
+            choices=choices,
+            value=choices[0][1] if choices else None,
+        )
+
+
+def build_app(
+    *,
+    case_root: Path | str | None = None,
+    checkpoint_path: Path | str | None = None,
+    report_root: Path | str | None = None,
+):
+    try:
+        import gradio as gr
+    except ImportError as exc:
+        raise RuntimeError(
+            "Gradio is required. Install requirements.lock before launch."
+        ) from exc
+
+    selected_case_root = Path(
+        case_root or os.getenv("CASE_ROOT") or "data/cases"
+    )
+    selected_checkpoint = Path(
+        checkpoint_path
+        or os.getenv(
+            "ORCHESTRATOR_CHECKPOINT_DB",
+        )
+        or "data/checkpoints/orchestrator.sqlite3"
+    )
+    selected_report_root = Path(
+        report_root or os.getenv("REPORT_ROOT") or "artifacts/demo_reports"
+    )
+    cases = CaseService(selected_case_root)
+    workflows = WorkflowService(
+        cases,
+        checkpoint_path=selected_checkpoint,
+        legal_corpus_path=os.getenv(
+            "LEGAL_CORPUS_DB", "data/laws/legal_corpus.sqlite3"
+        ),
+        qdrant_path=os.getenv("QDRANT_PATH", "data/qdrant/legal"),
+    )
+    controller = GradioController(
+        cases, workflows, ReportService(cases, selected_report_root)
+    )
+    initial_case_choices = controller.case_choices()
+    initial_case_id = (
+        initial_case_choices[0][1] if initial_case_choices else None
+    )
+    default_mode = os.getenv("MODEL_MODE", "mock")
+    if default_mode not in {item.value for item in WorkflowMode}:
+        default_mode = "mock"
+
+    with gr.Blocks(
+        title="路权智鉴 · 交通事故责任与权益 Agent",
+        delete_cache=(86400, 86400),
+    ) as app:
+        gr.HTML(
+            """<section class="hero"><h1>路权智鉴</h1>
+            <p>交通事故证据还原、责任多假设分析与权益期限工作台 ·
+            本地模型 / 人工审批 / 全链路可追溯</p></section>"""
+        )
+        gr.Markdown(
+            "所有对外文书默认 `draft`。即使人工批准，也只标记为 "
+            "`approved_for_manual_submission`，不会自动提交或发送。",
+            elem_classes=["safety"],
+        )
+        with gr.Row():
+            selected_case = gr.Dropdown(
+                label="当前案件",
+                choices=initial_case_choices,
+                value=initial_case_id,
+                allow_custom_value=False,
+                scale=5,
+            )
+            case_id_state = gr.Textbox(
+                label="case_id", value=initial_case_id, interactive=False
+            )
+            thread_id_state = gr.Textbox(label="thread_id", interactive=False)
+            mode = gr.Radio(
+                [(item.value, item.value) for item in WorkflowMode],
+                value=default_mode,
+                label="运行模式",
+            )
+            refresh_case = gr.Button("刷新 / 恢复案件", variant="secondary")
+        notice = gr.Markdown("等待操作。")
+        workflow_state = gr.State({})
+
+        with gr.Tabs():
+            with gr.Tab("1 · 案件创建", id="case"):
+                with gr.Row():
+                    accident_time = gr.Textbox(
+                        label="事故时间（ISO，可选）",
+                        placeholder="2026-07-20T08:30:00+08:00",
+                    )
+                    location = gr.Textbox(label="事故地点")
+                    jurisdiction = gr.Textbox(label="管辖地区", value="CN")
+                with gr.Row():
+                    party_role = gr.Dropdown(
+                        [(item.value, item.value) for item in PartyRole],
+                        value=PartyRole.INSURED_DRIVER.value,
+                        label="当事人角色",
+                    )
+                    delivery_date = gr.Textbox(
+                        label="送达日期（可选）", placeholder="2026-07-28"
+                    )
+                    default_role = gr.Dropdown(
+                        [(item.value, item.value) for item in SourceRole],
+                        value=SourceRole.OTHER.value,
+                        label="本批材料默认分类",
+                    )
+                upload_files = gr.File(
+                    label="批量上传视频、图片、PDF",
+                    file_count="multiple",
+                    file_types=[
+                        ".mp4",
+                        ".mov",
+                        ".avi",
+                        ".jpg",
+                        ".jpeg",
+                        ".png",
+                        ".webp",
+                        ".pdf",
+                    ],
+                    type="filepath",
+                )
+                with gr.Row():
+                    save_case = gr.Button("保存案件但暂不运行")
+                    save_and_start = gr.Button(
+                        "保存并开始分析", variant="primary"
+                    )
+                    add_files = gr.Button("向当前案件追加材料")
+                    reconstruct = gr.Button("执行/复用证据还原")
+                with gr.Row():
+                    fixture = gr.Dropdown(
+                        [
+                            ("Golden Case（主演示）", "golden"),
+                            ("证据不足", "demo_b"),
+                            ("事实冲突", "demo_c"),
+                        ],
+                        value="golden",
+                        label="合成演示案件",
+                    )
+                    load_fixture = gr.Button("载入合成案件", variant="primary")
+                source_table = gr.Dataframe(
+                    headers=SOURCE_HEADERS,
+                    datatype=["str"] * len(SOURCE_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                    label="材料清单（真实 Evidence Graph）",
+                )
+                with gr.Row():
+                    correction_source_id = gr.Textbox(
+                        label="待修正 Evidence ID"
+                    )
+                    correction_role = gr.Dropdown(
+                        [(item.value, item.value) for item in SourceRole],
+                        value=SourceRole.OTHER.value,
+                        label="修正后的分类",
+                    )
+                    correct_role = gr.Button("记录分类修正")
+
+            with gr.Tab("2 · 执行进度", id="progress"):
+                with gr.Row():
+                    start_button = gr.Button("开始分析", variant="primary")
+                    pause_button = gr.Button("安全停止")
+                    resume_button = gr.Button("从 checkpoint 恢复")
+                    retry_button = gr.Button("仅重试失败节点")
+                progress_overview_json = gr.JSON(label="总体进度 / checkpoint")
+                progress_table = gr.Dataframe(
+                    headers=PROGRESS_HEADERS,
+                    datatype=["str"] * len(PROGRESS_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                )
+
+            with gr.Tab("3 · 证据时间线", id="evidence"):
+                with gr.Row():
+                    phase_filter = gr.Dropdown(
+                        ["全部", "碰撞前", "碰撞时", "碰撞后", "阶段不确定"],
+                        value="全部",
+                        label="阶段",
+                    )
+                    source_filter = gr.Dropdown(
+                        ["全部", *[item.value for item in SourceRole]],
+                        value="全部",
+                        label="来源分类",
+                    )
+                    fact_status_filter = gr.Dropdown(
+                        [
+                            "全部",
+                            "confirmed",
+                            "unverified",
+                            "disputed",
+                            "rejected",
+                        ],
+                        value="全部",
+                        label="事实状态",
+                    )
+                    apply_timeline_filter = gr.Button("应用筛选")
+                timeline_table = gr.Dataframe(
+                    headers=TIMELINE_HEADERS,
+                    datatype=["str"] * len(TIMELINE_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                )
+                evidence_choice = gr.Dropdown(label="查看原始证据")
+                with gr.Row():
+                    original_file = gr.File(label="安全下载 / 打开")
+                    image_preview = gr.Image(label="图片/关键帧", interactive=False)
+                    video_preview = gr.Video(label="视频", interactive=False)
+                evidence_metadata = gr.JSON(label="证据元数据")
+
+            with gr.Tab("4 · 责任分析", id="liability"):
+                liability_json = gr.JSON(
+                    label="车辆属性 / 责任 / 赔偿 / 引用链"
+                )
+
+            with gr.Tab("5 · 权益任务", id="rights"):
+                rights_json = gr.JSON(
+                    label="送达日期、Deadlines、任务、补证、复核草稿"
+                )
+
+            with gr.Tab("6 · 人工批准", id="approval"):
+                approval_json = gr.JSON(
+                    label="待审批文书 / Policy Gate / 变更摘要"
+                )
+                with gr.Row():
+                    approval_decision = gr.Radio(
+                        [
+                            ("批准供人工提交", "approved"),
+                            ("拒绝", "rejected"),
+                            ("要求修改", "changes_requested"),
+                        ],
+                        value="changes_requested",
+                        label="决定",
+                    )
+                    approver = gr.Textbox(label="审批人")
+                approval_comments = gr.Textbox(
+                    label="审批意见", lines=3
+                )
+                decide_button = gr.Button("记录人工决定", variant="primary")
+
+            with gr.Tab("7 · 审计日志", id="audit"):
+                with gr.Row():
+                    audit_node = gr.Dropdown(
+                        ["全部", *[item[0] for item in (
+                            ("intake",),
+                            ("evidence",),
+                            ("legal_retrieval",),
+                            ("vehicle_nature",),
+                            ("liability",),
+                            ("rights_workflow",),
+                            ("verifier",),
+                            ("human_approval",),
+                        )]],
+                        value="全部",
+                        label="节点",
+                    )
+                    audit_event = gr.Textbox(
+                        value="全部", label="事件类型（全部或精确值）"
+                    )
+                    audit_result = gr.Textbox(
+                        value="全部", label="结果（全部或精确值）"
+                    )
+                    audit_refresh = gr.Button("刷新审计")
+                audit_table = gr.Dataframe(
+                    headers=AUDIT_HEADERS,
+                    datatype=["str"] * len(AUDIT_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                )
+
+            with gr.Tab("8 · 导出报告", id="report"):
+                gr.Markdown(
+                    "报告包含案件摘要、证据链、责任与赔偿分层、权益期限、"
+                    "复核草稿、Verifier/Policy Gate、审批、法律引用、审计与免责声明。"
+                )
+                export_button = gr.Button(
+                    "生成 Markdown + HTML 完整报告", variant="primary"
+                )
+                with gr.Row():
+                    markdown_report = gr.File(label="Markdown")
+                    html_report = gr.File(label="HTML")
+                raw_state = gr.JSON(label="当前真实 CaseState（调试/验收）")
+
+        load_outputs = [
+            case_id_state,
+            thread_id_state,
+            source_table,
+            progress_table,
+            progress_overview_json,
+            timeline_table,
+            evidence_choice,
+            liability_json,
+            rights_json,
+            approval_json,
+            audit_table,
+            workflow_state,
+            notice,
+        ]
+        refresh_case.click(
+            controller.load_case,
+            [selected_case, mode],
+            load_outputs,
+        )
+        if initial_case_id:
+            app.load(
+                controller.load_case,
+                [selected_case, mode],
+                load_outputs,
+            )
+        selected_case.change(
+            controller.load_case,
+            [selected_case, mode],
+            load_outputs,
+        )
+        case_create_inputs = [
+            accident_time,
+            location,
+            jurisdiction,
+            party_role,
+            delivery_date,
+            upload_files,
+            default_role,
+        ]
+        case_create_outputs = [
+            case_id_state,
+            thread_id_state,
+            source_table,
+            selected_case,
+            notice,
+        ]
+        save_case.click(
+            controller.create_case,
+            case_create_inputs,
+            case_create_outputs,
+        )
+        save_and_start_event = save_and_start.click(
+            controller.create_case,
+            case_create_inputs,
+            case_create_outputs,
+        )
+        load_fixture.click(
+            controller.seed_fixture,
+            [fixture],
+            [
+                case_id_state,
+                thread_id_state,
+                source_table,
+                selected_case,
+                notice,
+            ],
+        )
+        add_files.click(
+            controller.add_files,
+            [case_id_state, upload_files, default_role],
+            [source_table, notice],
+        )
+        correct_role.click(
+            controller.change_role,
+            [case_id_state, correction_source_id, correction_role],
+            [source_table, notice],
+        )
+        reconstruct.click(
+            controller.reconstruct,
+            [case_id_state, mode],
+            [source_table, notice],
+        )
+
+        workflow_outputs = [
+            thread_id_state,
+            progress_table,
+            progress_overview_json,
+            workflow_state,
+            liability_json,
+            rights_json,
+            approval_json,
+            audit_table,
+            notice,
+        ]
+        start_button.click(
+            controller.start,
+            [case_id_state, mode],
+            workflow_outputs,
+            concurrency_limit=1,
+            concurrency_id="workflow",
+        )
+        save_and_start_event.then(
+            controller.start,
+            [case_id_state, mode],
+            workflow_outputs,
+            concurrency_limit=1,
+            concurrency_id="workflow",
+        )
+        resume_button.click(
+            controller.resume,
+            [thread_id_state, mode],
+            workflow_outputs,
+            concurrency_limit=1,
+            concurrency_id="workflow",
+        )
+        retry_button.click(
+            controller.retry,
+            [thread_id_state, mode],
+            workflow_outputs,
+            concurrency_limit=1,
+            concurrency_id="workflow",
+        )
+        pause_button.click(
+            controller.pause,
+            [thread_id_state],
+            [notice],
+            concurrency_limit=4,
+        )
+
+        apply_timeline_filter.click(
+            controller.filter_timeline,
+            [
+                case_id_state,
+                phase_filter,
+                source_filter,
+                fact_status_filter,
+            ],
+            [timeline_table],
+        )
+        evidence_choice.change(
+            controller.preview_source,
+            [case_id_state, evidence_choice],
+            [original_file, image_preview, video_preview, evidence_metadata],
+        )
+        decide_button.click(
+            controller.decide,
+            [
+                thread_id_state,
+                mode,
+                approval_decision,
+                approver,
+                approval_comments,
+            ],
+            [approval_json, workflow_state, notice],
+        )
+        approval_decision.change(
+            controller.approval_button_state,
+            [approval_decision, workflow_state],
+            [decide_button],
+        )
+        audit_refresh.click(
+            controller.refresh_audit,
+            [case_id_state, audit_node, audit_event, audit_result],
+            [audit_table],
+        )
+        export_button.click(
+            controller.export_report,
+            [case_id_state, workflow_state],
+            [markdown_report, html_report, notice],
+        ).then(lambda state: state, [workflow_state], [raw_state])
+
+    return app
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--host", default=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1")
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.getenv("GRADIO_SERVER_PORT", "7860")),
+    )
+    parser.add_argument("--case-root", default=os.getenv("CASE_ROOT"))
+    parser.add_argument(
+        "--checkpoint", default=os.getenv("ORCHESTRATOR_CHECKPOINT_DB")
+    )
+    parser.add_argument("--report-root", default=os.getenv("REPORT_ROOT"))
+    args = parser.parse_args()
+    app = build_app(
+        case_root=args.case_root,
+        checkpoint_path=args.checkpoint,
+        report_root=args.report_root,
+    )
+    allowed = [
+        str(Path(args.case_root or "data/cases").resolve()),
+        str(Path(args.report_root or "artifacts/demo_reports").resolve()),
+    ]
+    app.queue(max_size=16, default_concurrency_limit=4).launch(
+        server_name=args.host,
+        server_port=args.port,
+        share=False,
+        show_error=True,
+        allowed_paths=allowed,
+        css=CSS,
+    )
+    return 0
+
+
+def _file_paths(value: Any) -> list[Path]:
+    if not value:
+        return []
+    values = value if isinstance(value, list) else [value]
+    result: list[Path] = []
+    for item in values:
+        if isinstance(item, (str, Path)):
+            result.append(Path(item))
+        elif hasattr(item, "path"):
+            result.append(Path(item.path))
+        elif isinstance(item, dict) and item.get("path"):
+            result.append(Path(item["path"]))
+        else:
+            raise ValueError(f"不支持的上传对象：{type(item).__name__}")
+    return result
+
+
+def _parse_datetime(value: str) -> datetime | None:
+    return datetime.fromisoformat(value) if value.strip() else None
+
+
+def _parse_date(value: str) -> date | None:
+    return date.fromisoformat(value) if value.strip() else None
+
+
+def _human_bytes(size: int) -> str:
+    value = float(size)
+    for unit in ("B", "KB", "MB", "GB"):
+        if value < 1024 or unit == "GB":
+            return f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{value:.1f} GB"
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

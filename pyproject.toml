@@ -29,6 +29,9 @@ api = [
   "fastapi==0.135.1",
   "uvicorn==0.42.0",
 ]
+ui = [
+  "gradio==6.20.0",
+]
 dev = [
   "mypy==2.3.0",
   "pytest==9.0.2",
@@ -40,6 +43,7 @@ local-models = [
 
 [project.scripts]
 accident-rights = "app.cli:main"
+accident-rights-ui = "app.ui.gradio_app:main"
 
 [tool.setuptools.packages.find]
 include = ["app*"]

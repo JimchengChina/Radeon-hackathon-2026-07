@@ -215,7 +215,10 @@ def list_experience_scenarios() -> list[dict[str, str]]:
 
 
 def seed_experience_case(
-    workspace: CaseWorkspace, scenario_id: str
+    workspace: CaseWorkspace,
+    scenario_id: str,
+    *,
+    case_id: str | None = None,
 ) -> tuple[str, ExperienceScenario]:
     try:
         scenario = SCENARIOS[scenario_id]
@@ -223,9 +226,9 @@ def seed_experience_case(
         raise KeyError(f"Unknown experience scenario: {scenario_id}") from exc
 
     suffix = uuid.uuid4().hex[:8].upper()
-    case_id = f"CASE-EXP-{scenario.short_label}-{suffix}"
-    workspace.create_case(case_id)
-    store = workspace.store(case_id)
+    selected_case_id = case_id or f"CASE-EXP-{scenario.short_label}-{suffix}"
+    workspace.create_case(selected_case_id)
+    store = workspace.store(selected_case_id)
     node_ids: list[str] = []
 
     for index, role in enumerate(scenario.roles, start=1):
@@ -238,16 +241,16 @@ def seed_experience_case(
             fixture.write(fixture_bytes)
             fixture.flush()
             source = workspace.ingest_file(
-                case_id,
+                selected_case_id,
                 fixture.name,
                 role=role,
                 original_name=f"{index:02d}-{role.value}-synthetic.pdf",
             )
-        node_id = f"NODE-{case_id}-{index:02d}"
+        node_id = f"NODE-{selected_case_id}-{index:02d}"
         store.add_node(
             EvidenceNode(
                 node_id=node_id,
-                case_id=case_id,
+                case_id=selected_case_id,
                 source_id=source.source_id,
                 node_type="document_text",
                 locator={"page": 1, "synthetic": True},
@@ -263,8 +266,8 @@ def seed_experience_case(
     ):
         store.add_fact(
             Fact(
-                fact_id=f"FACT-{case_id}-{index:03d}",
-                case_id=case_id,
+                fact_id=f"FACT-{selected_case_id}-{index:03d}",
+                case_id=selected_case_id,
                 statement=statement,
                 subject=subject,
                 predicate=predicate,
@@ -279,17 +282,17 @@ def seed_experience_case(
 
     if scenario.conflicts:
         store.replace_conflicts(
-            case_id,
+            selected_case_id,
             [
                 EvidenceConflict(
-                    conflict_id=f"CONFLICT-{case_id}-{index:02d}",
-                    case_id=case_id,
+                    conflict_id=f"CONFLICT-{selected_case_id}-{index:02d}",
+                    case_id=selected_case_id,
                     subject="两轮车辆",
                     predicate=(
                         "登记类型" if index == 1 else "驶入方向"
                     ),
                     fact_ids=tuple(
-                        f"FACT-{case_id}-{fact_index:03d}"
+                        f"FACT-{selected_case_id}-{fact_index:03d}"
                         for fact_index in fact_indexes
                     ),
                     description=(
@@ -303,7 +306,7 @@ def seed_experience_case(
         )
 
     store.audit(
-        case_id,
+        selected_case_id,
         "synthetic_business_experience_ready",
         {
             "scenario_id": scenario_id,
@@ -313,4 +316,4 @@ def seed_experience_case(
         },
         "experience_fixture",
     )
-    return case_id, scenario
+    return selected_case_id, scenario

@@ -2,6 +2,7 @@
 # config/radeon-validated-versions.txt and are not reinstalled from this file.
 beautifulsoup4==4.14.3
 fastapi==0.135.1
+gradio==6.20.0
 httpx==0.28.1
 jsonschema==4.26.0
 langgraph==1.0.8

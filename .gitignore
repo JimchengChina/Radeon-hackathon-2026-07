@@ -18,6 +18,11 @@ artifacts/*.json
 artifacts/*.jsonl
 artifacts/*.log
 artifacts/*.csv
+artifacts/demo_runtime/
+artifacts/demo_reports/*
+
+# A reviewed example report may be force-added for a release.
+!artifacts/demo_reports/.gitkeep
 
 # Keep directories in Git
 !artifacts/.gitkeep

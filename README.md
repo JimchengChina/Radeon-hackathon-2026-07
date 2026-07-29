@@ -2,7 +2,7 @@
 
 比赛版目标：在 AMD Radeon GPU + ROCm 上全流程本地运行的交通事故证据还原、责任分析与权益任务 Agent。
 
-当前仓库已完成四个阶段：
+当前仓库已完成五个阶段：
 
 1. AMD 环境核验、本地多模态模型服务、冒烟验证和基线性能；
 2. Case Intake、不可变原始文件、PDF/图片/短视频还原、Evidence Graph、
@@ -11,6 +11,8 @@
    断点恢复、Verifier 与 Human Approval。
 4. 业务层材料完整性、两轮车辆属性、违法/原因力/多假设责任、事故责任/
    民事赔偿/保险支付三对象拆分，以及证据缺口反事实分析。
+5. Gradio 案件工作台、可恢复执行进度、证据时间线、责任/权益/审批/
+   审计页面、可追溯报告与一键 Golden Case 端到端闭环。
 
 核心模型调用必须指向 `http://127.0.0.1:8000/v1`，禁止使用公共
 Qwen、DeepSeek 或其他远程模型 API。
@@ -467,6 +469,75 @@ insufficient_evidence
 完整接口、状态流、示例和下一阶段 Rights Workflow 契约见
 `docs/BUSINESS_AGENTS_ARCHITECTURE.md`；AGT-01 至 AGT-08 验收见
 `docs/business_agents_execution_report.md`。
+
+## Gradio UI 与端到端闭环
+
+比赛版使用单进程 Gradio Blocks，页面只调用 `app/services/`，不复制
+Agent、法律规则或状态模型。八个页签共享同一 `case_id/thread_id`：
+
+1. 案件创建：录入基本信息，批量接收视频、图片和 PDF，展示哈希、
+   Evidence ID、材料分类与处理状态；
+2. 执行进度：逐节点展示 pending/running/succeeded/warning/failed/
+   blocked，支持安全停止、从 SQLite checkpoint 恢复和仅重试失败节点；
+3. 证据时间线：按碰撞前/时/后、来源和事实状态筛选，可回看本地原件、
+   关键帧及 Fact/Evidence 引用；
+4. 责任分析：分开显示车辆属性、事故责任、民事赔偿路径和保险支付，
+   同屏呈现反事实、引用链与 Policy Gate；
+5. 权益任务：显示送达日期、期限、P0/P1/P2 任务、补证计划和草稿阻断项；
+6. 人工批准：仅支持 `approved_for_manual_submission`，绝不自动形成
+   submitted/sent；文书或关键事实变化后旧审批失效；
+7. 审计日志：显示节点、工具、规则、检索、校验和人工操作，正文脱敏；
+8. 报告导出：生成带 Fact/Evidence/Law ID、审批状态与免责声明的
+   Markdown 和 HTML。
+
+### 一键启动
+
+首次使用先创建环境并安装锁定依赖：
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.lock
+```
+
+无 GPU 的稳定比赛演示：
+
+```bash
+DEMO_MODE=mock bash scripts/run_demo.sh
+```
+
+连接同机本地 vLLM：
+
+```bash
+MODEL_MODE=local_vllm bash scripts/run_demo.sh
+```
+
+`local_vllm` 模式会先检查 `127.0.0.1:8000/v1/models`；检查失败即停止，
+不会回退到公共 Qwen、DeepSeek 或其他云端模型。默认界面地址为
+`http://127.0.0.1:7860`，Golden Case 为 `CASE-GOLDEN-DEMO`，运行日志写入
+`artifacts/demo_runtime/`。
+
+单独执行环境自检与非 UI Golden Case：
+
+```bash
+bash scripts/doctor.sh --mode mock --prepare
+.venv/bin/python scripts/run_golden_e2e.py --mode mock
+```
+
+### Golden Demo 操作与恢复
+
+1. 启动后选择 `CASE-GOLDEN-DEMO`，页面会自动恢复最新 `thread_id`；
+2. 在“案件创建”查看合成视频、图片、文书与材料哈希；
+3. 在“执行进度”点击开始；可在任一节点请求安全停止，再从 checkpoint
+   恢复；
+4. 依次查看证据、责任、权益任务和 Policy Gate；
+5. 停在人工审批；未批准文书始终为 draft；
+6. 导出完整 Markdown/HTML 报告。
+
+模型不可用、schema 错误或解析失败时，已成功节点仍保留在 CaseState 与
+SQLite checkpoint；“仅重试失败节点”从失败前 checkpoint 恢复，不会在
+输入哈希不变时重新解析视频。固定 3—5 分钟点击路线见
+`docs/demo_script.md`，逐项验收与实测见
+`docs/ui_e2e_execution_report.md`。
 
 ## 安装与测试
 

@@ -260,6 +260,7 @@ class CaseOrchestrator:
         thread_id: str | None = None,
         interrupt_after: str | None = None,
         simulate_json_error_at: str | None = None,
+        simulate_failure_at: str | None = None,
     ) -> dict[str, Any]:
         selected_thread = thread_id or case_id
         initial: CaseState = {
@@ -272,6 +273,7 @@ class CaseOrchestrator:
             "document_status": "draft",
             "interrupt_after": interrupt_after,
             "simulate_json_error_at": simulate_json_error_at,
+            "simulate_failure_at": simulate_failure_at,
             "node_results": {},
             "legal_queries": [],
             "legal_citations": [],
@@ -285,9 +287,20 @@ class CaseOrchestrator:
         )
         return graph.invoke(initial, {"configurable": {"thread_id": selected_thread}})
 
-    def resume(self, thread_id: str) -> dict[str, Any]:
-        graph = self.compile()
+    def resume(
+        self, thread_id: str, *, interrupt_after: str | None = None
+    ) -> dict[str, Any]:
+        graph = self.compile(
+            interrupt_after=[interrupt_after] if interrupt_after else None
+        )
         return graph.invoke(None, {"configurable": {"thread_id": thread_id}})
+
+    def state(self, thread_id: str) -> dict[str, Any]:
+        """Return the complete persisted CaseState for service/view-model use."""
+
+        graph = self.compile()
+        snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
+        return dict(snapshot.values or {})
 
     def status(self, thread_id: str) -> dict[str, Any]:
         graph = self.compile()
@@ -316,6 +329,44 @@ class CaseOrchestrator:
             "policy_gate": values.get("policy_gate", {}),
             "approval_state": values.get("approval_state", {}),
         }
+
+    def retry_failed(self, thread_id: str) -> dict[str, Any]:
+        """Fork from the checkpoint immediately before the latest failed node."""
+
+        graph = self.compile()
+        config = {"configurable": {"thread_id": thread_id}}
+        current = graph.get_state(config)
+        values = dict(current.values or {})
+        failures = [
+            name
+            for name, result in values.get("node_results", {}).items()
+            if result.get("status") == NodeStatus.FAILED.value
+        ]
+        if not failures:
+            raise ValueError("Workflow has no failed node to retry.")
+        failed_node = failures[-1]
+        candidate = next(
+            (
+                snapshot
+                for snapshot in graph.get_state_history(config)
+                if failed_node in snapshot.next
+            ),
+            None,
+        )
+        if candidate is None:
+            raise ValueError(
+                f"No recoverable checkpoint exists before {failed_node}."
+            )
+        retry_config = graph.update_state(
+            candidate.config,
+            {
+                "simulate_failure_at": None,
+                "simulate_json_error_at": None,
+                "errors": [],
+                "route": failed_node,
+            },
+        )
+        return graph.invoke(None, retry_config)
 
     def decide_approval(
         self,
@@ -377,7 +428,11 @@ class CaseOrchestrator:
             {
                 "approval_status": selected.value,
                 "approval_state": decided.model_dump(mode="json"),
-                "document_status": "draft",
+                "document_status": (
+                    "approved_for_manual_submission"
+                    if selected is ApprovalDecision.APPROVED
+                    else "draft"
+                ),
                 "human_action_required": selected is not ApprovalDecision.APPROVED,
             },
         )
@@ -412,6 +467,10 @@ class CaseOrchestrator:
             started_monotonic = time.perf_counter()
             for attempt in range(2):
                 try:
+                    if state_dict.get("simulate_failure_at") == name:
+                        raise RuntimeError(
+                            f"simulated dependency unavailable at {name}"
+                        )
                     if (
                         attempt == 0
                         and state_dict.get("simulate_json_error_at") == name
@@ -474,6 +533,25 @@ class CaseOrchestrator:
             node_results[name] = result.model_dump(mode="json")
             combined_warnings = list(state_dict.get("warnings", [])) + warnings
             combined_errors = list(state_dict.get("errors", [])) + errors
+            case_id = state_dict.get("case_id")
+            if case_id:
+                self.workspace.store(case_id).audit(
+                    case_id,
+                    "workflow_node_executed",
+                    {
+                        "node": name,
+                        "inputs_hash": inputs_hash,
+                        "result": status.value,
+                        "duration_ms": duration_ms,
+                        "retry_count": retry_count,
+                        "warning_count": len(warnings),
+                        "error_count": len(errors),
+                        "related_ids": {
+                            "thread_id": state_dict.get("thread_id"),
+                        },
+                    },
+                    name,
+                )
             return {
                 **outputs,
                 "current_node": name,

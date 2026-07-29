@@ -49,6 +49,7 @@ class CaseState(TypedDict, total=False):
     document_status: str
     interrupt_after: str | None
     simulate_json_error_at: str | None
+    simulate_failure_at: str | None
     node_results: dict[str, dict[str, Any]]
     legal_queries: list[str]
     legal_citations: list[dict[str, Any]]

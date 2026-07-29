@@ -1,0 +1,137 @@
+# UI 与端到端闭环执行报告
+
+日期：2026-07-30（UTC+8）
+
+阶段：8 月 2 日开发 List
+
+分支：`ui/aug2-e2e`
+
+Golden Case：`CASE-GOLDEN-DEMO`
+
+## 1. 结论
+
+本阶段 P0 范围已完成：Gradio Blocks 工作台、真实 CaseState/Graph 状态
+驱动、八个页签、SQLite checkpoint 恢复、一键 mock 演示、本地 vLLM
+入口自检、Golden Case 全链路、三类故障注入、Markdown/HTML 报告和自动化
+测试均已落地。
+
+当前 Radeon Cloud Active Instance 已销毁，因此本阶段没有重新创建实例、
+挂载或修改持久卷，也没有产生 GPU 费用。`local_vllm` 接口、本地端点红线
+和自检已实现；真实 Qwen3-VL/ROCm 时延需在下次 Active Instance 中复测。
+系统不存在公共 Qwen/DeepSeek 自动回退。
+
+## 2. 交付映射
+
+| ID | 状态 | 实现与验收 |
+|---|---|---|
+| UI-01 案件创建 | 完成 | 自动 case_id、基本信息、批量视频/图片/PDF、SHA256、Evidence ID、材料分类修正、保存/开始分析；写入既有 CaseWorkspace 与 Evidence Graph |
+| UI-02 执行进度 | 完成 | 八类 UI 节点、状态/时间/耗时/重试/摘要/错误、总进度、checkpoint、开始/安全停止/恢复/失败节点重试 |
+| UI-03 证据时间线 | 完成 | 碰撞前/时/后，Fact/Evidence/节点/定位/置信度/状态/冲突，来源与状态筛选，本地原件和关键帧入口 |
+| UI-04 责任分析 | 完成 | 车辆四分类、参数比较、责任假设/概率、违法/原因力、三对象拆分、compensation_regime、反事实、引用链、Verifier/Gate |
+| UI-05 权益任务 | 完成 | 送达日期、冲突、deadline、优先级任务、补证计划、反事实影响、草稿版本与 blocking fields |
+| UI-06 人工批准 | 完成 | approve/reject/changes_requested，审批人与意见，版本/输入哈希/审计事件；Gate block 禁批，变更后旧审批失效 |
+| UI-07 审计日志 | 完成 | 节点、工具、模型、规则、检索、校验、人工操作与状态事件；节点/类型/结果筛选；敏感字段脱敏 |
+| UI-08 导出报告 | 完成 | Markdown/HTML，完整章节、Fact/Evidence/Law ID、审批与免责声明；导出写审计 |
+| E2E-01 一键 Demo | 完成 | `bash scripts/run_demo.sh`，mock/local_vllm，依赖/SQLite/Qdrant/端口/fixture 自检，安全信号退出 |
+| E2E-02 Golden Case | 完成 | 创建/载入 → Evidence Graph → 法律检索 → Vehicle Nature → Liability → Rights → Verifier/Gate → approval_pending → 报告 |
+| E2E-03 回退恢复 | 完成 | 模型不可用、schema 错误、文档/视频解析失败；已成功结果保留，失败点定向重试，重启可按 thread_id 恢复 |
+
+## 3. 架构边界
+
+- `app/ui/gradio_app.py` 只编排服务和 view-model，不包含第二套 Agent 规则；
+- `CaseService` 复用 CaseWorkspace、Evidence Graph 与既有审计表；
+- `WorkflowService` 复用 LangGraph、CaseState 和 SQLite checkpointer；
+- `ReportService` 读取同一案件导出及工作流状态；
+- 高成本证据节点通过 `inputs_hash` 与既有结果判断缓存命中；
+- UI 中对原始材料的“修正”只追加材料角色变更事件，不修改原始证据；
+- 对外状态上限为 `approved_for_manual_submission`。
+
+## 4. Golden Case 实测
+
+2026-07-30 在无 GPU 的本地 mock 模式完成真实链路运行：
+
+| 指标 | 结果 |
+|---|---:|
+| 总耗时 | 4.297 秒 |
+| 失败数 | 0 |
+| 警告数 | 1 |
+| 最终审批状态 | pending |
+| 文书状态 | draft |
+| Policy Gate | pass_with_warnings |
+| checkpoint/cache | 命中；高成本证据解析未重跑 |
+| intake | 9.426 ms |
+| evidence | 2.649 ms |
+| legal retrieval | 158.514 ms |
+| vehicle nature | 147.713 ms |
+| liability | 130.720 ms |
+| rights workflow | 139.133 ms |
+| verifier | 105.131 ms |
+| approval pending | 0.296 ms |
+| human approval | 0.280 ms |
+
+新临时目录首次运行约 12.6 秒，仍低于 mock 目标 90 秒。上述时间由
+`scripts/run_golden_e2e.py` 实测输出，不是静态演示数据。最终全量回归后
+再次运行耗时 19.603—19.879 秒（0 失败、1 警告、cache 命中），同样低于
+目标；耗时波动主要来自本地 Python 3.14 冷启动和文件系统缓存。
+
+## 5. 故障恢复验收
+
+| 故障 | 预期与结果 |
+|---|---|
+| 本地模型超时/不可用 | local_vllm doctor 阻止启动；工作流故障注入保留前序 checkpoint |
+| 节点 JSON/schema 错误 | 节点标记 failed，记录原因和 retry_count；从失败前 checkpoint 重试后成功 |
+| 文档/视频解析失败 | 来源状态与错误进入 Evidence Graph/审计；已完成节点不清空 |
+| 进程中断 | SQLite 保存最新 checkpoint；重启后用 case_id/thread_id 恢复 |
+| 高成本节点缓存 | inputs_hash 未变化时复用 evidence 结果；恢复测试确认对象未变化 |
+
+## 6. 自动化验证
+
+- Ruff：通过；
+- mypy：95 个源文件通过；
+- pytest：110 项全部通过，耗时 207.13 秒；
+- UI 单测：案件创建、进度 VM、时间线、责任、权益、审批、报告均覆盖；
+- E2E：Golden Case、checkpoint resume、三类 failure fallback、demo 脚本；
+- `run_demo.sh` 实际 loopback 启动测试通过，冷启动约 31.13 秒；
+- Gradio Blocks 在应用内浏览器完成桌面视觉与交互检查。
+
+视觉检查发现并修复两项问题：首屏标题对比度不足；已有 Golden Case 初次
+打开未自动载入。修复后标题可读、八个页签完整、case_id/thread_id 自动
+恢复，进度页显示真实 100% 节点状态和 checkpoint 信息。
+
+测试仅有 Python 3.14 下 LangChain Pydantic V1 兼容提示和 FastAPI
+TestClient 弃用提示，无失败或跳过。
+
+## 7. 产物
+
+- UI：`app/ui/gradio_app.py`
+- 环境自检：`app/ui/doctor.py`、`scripts/doctor.sh`
+- 一键启动：`scripts/run_demo.sh`
+- Golden runner：`scripts/run_golden_e2e.py`
+- 示例报告：
+  `artifacts/demo_reports/CASE-GOLDEN-DEMO_v4_20260730T041712+0800.md`
+  及同名 HTML；
+- 固定演示路线：`docs/demo_script.md`
+- UI 测试：`tests/ui/`
+- E2E 测试：`tests/e2e/`
+
+## 8. 已知限制与降级项
+
+1. 当前 Radeon 实例已销毁，本阶段未做真实 local-vLLM/ROCm UI 端到端
+   计时；下次实例仅需运行 doctor、Golden Case 与稳定性回归，不应改写 UI；
+2. mock Golden Case 为明确标注的合成材料，只证明工程链路，不代表真实
+   事故识别准确率；
+3. HTML 报告为离线、可搜索的保真文本版，不含复杂图表和外部 CDN；
+4. Python 3.14 环境会显示 LangChain Pydantic V1 兼容性警告，但测试和
+   工作流均通过；Radeon 已验证环境仍为 Python 3.10；
+5. UI 采用单进程比赛版；生产多用户部署仍需在服务层外增加身份、租户和
+   并发作业队列。
+
+## 9. 红线复核
+
+- 没有远程模型 URL 或云密钥；
+- 没有自动外发、自动提交或“已发送”假状态；
+- Gate block 不能 approve；
+- 原始证据不可在 UI 覆写；
+- 审计正文脱敏；
+- 没有删除既有索引、checkpoint、模型、持久卷、demo 数据或历史报告；
+- 本阶段只创建本地分支和本地提交，未 push 或同步第三端。

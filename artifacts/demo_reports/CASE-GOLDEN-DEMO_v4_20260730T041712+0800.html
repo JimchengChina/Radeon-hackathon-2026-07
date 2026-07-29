@@ -1,0 +1,2185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CASE-GOLDEN-DEMO · 案件报告</title>
+  <style>
+    body { margin: 0; background: #f3f4ef; color: #17211e;
+      font: 15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; }
+    main { max-width: 1040px; margin: 36px auto; padding: 36px 44px;
+      background: white; border: 1px solid #dfe4dc; border-radius: 20px;
+      box-shadow: 0 18px 60px rgba(22,45,36,.08); }
+    pre { white-space: pre-wrap; word-break: break-word; font: inherit; }
+    @media (max-width: 720px) { main { margin: 0; border-radius: 0; padding: 22px; } }
+  </style>
+</head>
+<body><main><pre># 交通事故责任预测与权益保护案件报告 — CASE-GOLDEN-DEMO
+
+- 报告版本：v4
+- 生成时间：2026-07-30T04:17:12.584071+08:00
+- 工作流线程：THREAD-CASE-GOLDEN-DEMO-5ADBA8BF
+- 文书状态：draft
+
+## 一、案件摘要
+
+- 事故时间：2026-07-20T08:30:00+08:00
+- 地点：合成路口 · Golden Demo
+- 管辖地区：CN
+- 当事人角色：insured_driver
+- Case Capsule：{&quot;confirmed_fact_count&quot;: 18, &quot;disputed_fact_count&quot;: 0, &quot;legal_issue_count&quot;: 2, &quot;liability_hypothesis_count&quot;: 3, &quot;missing_evidence_count&quot;: 0, &quot;summary&quot;: null, &quot;updated_at&quot;: null, &quot;version&quot;: 13}
+
+## 二、材料清单
+
+| Evidence ID | 文件 | 类型 | 分类 | SHA256 | 状态 |
+|---|---|---|---|---|---|
+| SRC-3C14CD38A505D592 | 01-accident_determination-synthetic.pdf | pdf | accident_determination | `3c14cd38a505d59244ddda1351a296a19cdd99ba458a5aca4a2c1aedf1669ab5` | registered |
+| SRC-FC5FB33519B72D9E | 02-delivery_information-synthetic.pdf | pdf | delivery_information | `fc5fb33519b72d9ec750f1f06ca4b5d7c3fb7e45cb80bafac6de84c07bcacf0b` | registered |
+| SRC-904CFCBE21EC7480 | 03-dashcam_video-synthetic.pdf | pdf | dashcam_video | `904cfcbe21ec7480783fc64f67fc183be61ad23ae7f8f0e077311545963c9e95` | registered |
+| SRC-D9B311C8055AC851 | 04-scene_photo-synthetic.pdf | pdf | scene_photo | `d9b311c8055ac851623c50823d41f812d75e80076df184bdb90c2e430fb25273` | registered |
+| SRC-FB33324A1C068878 | 05-road_signal_evidence-synthetic.pdf | pdf | road_signal_evidence | `fb33324a1c068878a5bc1278a363f10de4beb175dd82469d4aad2c4440f41e4f` | registered |
+| SRC-53E3B08B917C909B | 06-vehicle_registration-synthetic.pdf | pdf | vehicle_registration | `53e3b08b917c909bbec6e7f6e27bacd549ec053d4bf61f823886f0d0061f43a3` | registered |
+| SRC-217C6AB877778114 | 07-vehicle_certificate_ccc-synthetic.pdf | pdf | vehicle_certificate_ccc | `217c6ab877778114f3a62d6f94c18c26212e1fdf6a756d4e1548c91ec625482c` | registered |
+| SRC-9FC2927FE712C5FE | 08-vehicle_technical_parameters-synthetic.pdf | pdf | vehicle_technical_parameters | `9fc2927fe712c5fe3f6b464f8eba6de946b0ba720e91845e47eccaa98812908c` | registered |
+| SRC-44E7331B90215A2F | 09-appraisal_report-synthetic.pdf | pdf | appraisal_report | `44e7331b90215a2f5e46470a823797d4c9299309d8f3081fe74b4037e91b9590` | registered |
+| SRC-1859914F7FA2CCAE | 10-inquiry_record-synthetic.pdf | pdf | inquiry_record | `1859914f7fa2ccae85bac0854c72c780eea933e920c7cd0762cd1ba05f5a7ebe` | registered |
+| SRC-DD456D2F7BB21044 | 11-medical_record-synthetic.pdf | pdf | medical_record | `dd456d2f7bb210445a81786169499432565c12da5392dfef6adff54d6a9bfac8` | registered |
+| SRC-D2B968BB9AAA9CB8 | 12-insurance_policy-synthetic.pdf | pdf | insurance_policy | `d2b968bb9aaa9cb84aed745458d4af44680201a65e6270a687078c4f8192a4b4` | registered |
+| SRC-86C6FB996B5D6898 | golden-scene-photo.png | image | scene_photo | `86c6fb996b5d6898cd68d68ff514e37f38d98ce78d6854f8067228a2095a31bf` | registered |
+| SRC-21BFD9AF73671E0B | golden-dashcam.avi | video | dashcam_video | `21bfd9af73671e0be0bd5d985da3be36eda9624d68d03ab11317878cbebee7d1` | registered |
+
+## 三、证据时间线与事实
+
+- **EVENT-CASE-GOLDEN-DEMO-BEFORE** · 碰撞前：两轮车辆驶近路口 · t=0.0 · Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-01
+- **EVENT-CASE-GOLDEN-DEMO-IMPACT** · 碰撞时：双方在路口区域接触 · t=1.0 · Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-02, NODE-CASE-GOLDEN-DEMO-SCENE
+- **EVENT-CASE-GOLDEN-DEMO-AFTER** · 碰撞后：车辆停止 · t=2.0 · Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-03
+
+### 事实表
+
+- **FACT-CASE-GOLDEN-DEMO-001** [verified] 事故发生时间为2026-07-20 08:30（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-01）
+- **FACT-CASE-GOLDEN-DEMO-002** [verified] 事故认定书送达日期为2026-07-28（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-02）
+- **FACT-CASE-GOLDEN-DEMO-003** [verified] 两轮车辆碰撞前沿机动车道逆行进入路口（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-03）
+- **FACT-CASE-GOLDEN-DEMO-004** [verified] 信号相位记录显示两轮车辆违反停止信号（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-04）
+- **FACT-CASE-GOLDEN-DEMO-005** [verified] 两轮车辆在进入路口前未让优先通行车辆（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-05）
+- **FACT-CASE-GOLDEN-DEMO-006** [verified] 机动车驾驶人在碰撞前疏于观察（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-06）
+- **FACT-CASE-GOLDEN-DEMO-007** [verified] 机动车采取制动且现场记录有刹车痕迹（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-07）
+- **FACT-CASE-GOLDEN-DEMO-008** [verified] 现场勘查图标注碰撞点位于路口机动车道内（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-08）
+- **FACT-CASE-GOLDEN-DEMO-009** [verified] 两轮车辆登记类型为电动自行车（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-09）
+- **FACT-CASE-GOLDEN-DEMO-010** [verified] 车辆属性鉴定意见为非机动车（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-10）
+- **FACT-CASE-GOLDEN-DEMO-011** [verified] 两轮车辆最高设计车速为25 km/h（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-11）
+- **FACT-CASE-GOLDEN-DEMO-012** [verified] 两轮车辆整车质量为52 kg，使用锂离子电池（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-12）
+- **FACT-CASE-GOLDEN-DEMO-013** [verified] 两轮车辆电机额定连续输出功率为400 W（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-01）
+- **FACT-CASE-GOLDEN-DEMO-014** [verified] 车辆合格证和CCC记录与实车车型一致（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-02）
+- **FACT-CASE-GOLDEN-DEMO-015** [verified] 保险单记载已投保交强险及商业险（置信度 0.94；Evidence: NODE-CASE-GOLDEN-DEMO-03）
+- **FACT-CASE-GOLDEN-DEMO-TIMELINE-001** [verified] 合成关键帧显示两轮车辆在碰撞前由画面右侧驶近路口（置信度 0.99；Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-01）
+- **FACT-CASE-GOLDEN-DEMO-TIMELINE-002** [verified] 合成关键帧显示双方车辆在路口区域发生接触（置信度 0.99；Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-02）
+- **FACT-CASE-GOLDEN-DEMO-TIMELINE-003** [verified] 合成关键帧显示碰撞后双方车辆停止（置信度 0.99；Evidence: NODE-CASE-GOLDEN-DEMO-FRAME-03）
+
+## 四、车辆属性
+
+- 四分类结果：non_motor_vehicle
+- 置信度：0.82
+- 警告：技术参数比较只说明特定标准的符合性，不直接替代车辆法律属性判断；登记管理、产品属性、鉴定意见、改装证据、事故日期和属地规则需综合审查。
+- 支持证据：[{&quot;confidence&quot;: 0.94, &quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-09&quot;], &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-009&quot;, &quot;statement&quot;: &quot;两轮车辆登记类型为电动自行车&quot;, &quot;status&quot;: &quot;confirmed&quot;}, {&quot;confidence&quot;: 0.94, &quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-10&quot;], &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-010&quot;, &quot;statement&quot;: &quot;车辆属性鉴定意见为非机动车&quot;, &quot;status&quot;: &quot;confirmed&quot;}]
+- 反证：[]
+- 缺失证据：[{&quot;blocks_conclusions&quot;: [], &quot;category&quot;: &quot;vehicle_technical_parameters&quot;, &quot;collection_method&quot;: &quot;补充合格证、铭牌或检测报告并核验实车改装&quot;, &quot;priority&quot;: &quot;P1&quot;, &quot;reason&quot;: &quot;以下参数未知或冲突：蓄电池标称电压、脚踏骑行能力、防篡改/解除限速、车辆尺寸、号牌/登记类型、是否改装。&quot;, &quot;related_agent&quot;: &quot;vehicle_nature&quot;, &quot;required_for&quot;: [&quot;技术标准符合性&quot;]}]
+
+### 参数逐项比较
+
+```json
+[
+  {
+    &quot;display_name&quot;: &quot;设计最高车速&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-11&quot;
+    ],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;观测值 25 km/h 不超过阈值 25 km/h。该结果仅表示技术标准符合性。&quot;,
+    &quot;fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-011&quot;
+    ],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: 25.0,
+    &quot;parameter&quot;: &quot;design_max_speed&quot;,
+    &quot;source_article&quot;: &quot;6.1.1.1&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;最高设计车速不超过25 km/h，超过25 km/h时电动机不应继续提供动力输出&quot;,
+    &quot;status&quot;: &quot;compliant&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;整车质量&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-12&quot;
+    ],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;按非铅酸车型阈值 55 kg 比较；结果仅表示技术标准符合性。&quot;,
+    &quot;fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-012&quot;
+    ],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: 52.0,
+    &quot;parameter&quot;: &quot;complete_vehicle_mass&quot;,
+    &quot;source_article&quot;: &quot;6.1.3&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;铅酸蓄电池车型整车质量不超过63 kg，其他蓄电池车型不超过55 kg&quot;,
+    &quot;status&quot;: &quot;compliant&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;电机额定连续输出功率&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-01&quot;
+    ],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;观测值 400 W 不超过阈值 400 W。该结果仅表示技术标准符合性。&quot;,
+    &quot;fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-013&quot;
+    ],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: 400.0,
+    &quot;parameter&quot;: &quot;rated_motor_power&quot;,
+    &quot;source_article&quot;: &quot;6.3.3.1&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;电动机额定连续输出功率不超过400 W&quot;,
+    &quot;status&quot;: &quot;compliant&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;蓄电池标称电压&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中未找到可追溯的该参数观测。&quot;,
+    &quot;fact_ids&quot;: [],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: null,
+    &quot;parameter&quot;: &quot;nominal_battery_voltage&quot;,
+    &quot;source_article&quot;: &quot;6.3.4&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;记录标称电压并结合最大输出电压、电池与整车互认及产品合格证核验；不得沿用旧版阈值自动定性&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;脚踏骑行能力&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中未找到可追溯的该参数观测。&quot;,
+    &quot;fact_ids&quot;: [],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: null,
+    &quot;parameter&quot;: &quot;pedal_riding_capability&quot;,
+    &quot;source_article&quot;: &quot;整车结构要求&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;具备电助力功能的车辆应保留脚踏骑行装置；仅电驱动车型可选择设置&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;防篡改/解除限速&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中未找到可追溯的该参数观测。&quot;,
+    &quot;fact_ids&quot;: [],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: null,
+    &quot;parameter&quot;: &quot;anti_tamper_speed_limiter&quot;,
+    &quot;source_article&quot;: &quot;防篡改要求&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;电池组、控制器和限速器应具备防篡改设计，限速值不得被解码或改装&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;车辆尺寸&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中未找到可追溯的该参数观测。&quot;,
+    &quot;fact_ids&quot;: [],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: null,
+    &quot;parameter&quot;: &quot;vehicle_dimensions&quot;,
+    &quot;source_article&quot;: &quot;整车尺寸要求&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;车体宽度（不含车把、脚蹬、后视镜及连接杆）不超过0.40 m；其他尺寸按原始检测报告逐项核验&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;产品合格证/CCC&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-02&quot;
+    ],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中存在合格证/CCC记录，仍需核验真伪与车型一致性。&quot;,
+    &quot;fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-014&quot;
+    ],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: &quot;已核验&quot;,
+    &quot;parameter&quot;: &quot;product_certificate_ccc&quot;,
+    &quot;source_article&quot;: &quot;产品一致性要求&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;核验整车产品合格证、CCC状态、车型与实车一致性&quot;,
+    &quot;status&quot;: &quot;compliant&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;号牌/登记类型&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;
+    ],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;该项已记录，但规则明确禁止仅凭该字段自动形成符合性或法律属性结论。&quot;,
+    &quot;fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;
+    ],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: &quot;电动自行车&quot;,
+    &quot;parameter&quot;: &quot;registration_plate_type&quot;,
+    &quot;source_article&quot;: &quot;车辆管理因素&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;登记和号牌属于管理与法律属性判断因素，不由技术参数工具替代认定&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  },
+  {
+    &quot;display_name&quot;: &quot;是否改装&quot;,
+    &quot;effective_date&quot;: &quot;2025-09-01&quot;,
+    &quot;evidence_ids&quot;: [],
+    &quot;expiry_date&quot;: null,
+    &quot;explanation&quot;: &quot;材料中未找到可追溯的该参数观测。&quot;,
+    &quot;fact_ids&quot;: [],
+    &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+    &quot;observed_value&quot;: null,
+    &quot;parameter&quot;: &quot;vehicle_modification&quot;,
+    &quot;source_article&quot;: &quot;防篡改与产品一致性要求&quot;,
+    &quot;source_law_id&quot;: &quot;CN-GB-17761-2024&quot;,
+    &quot;standard_requirement&quot;: &quot;检查解除限速、更换控制器/电池等改装事实及其与原CCC车型的一致性&quot;,
+    &quot;status&quot;: &quot;unknown&quot;
+  }
+]
+```
+
+## 五、责任分析与赔偿路径
+
+### 事故责任
+
+```json
+{
+  &quot;explanation&quot;: &quot;概率表示当前证据下的可比较置信分布，不是交警、法院或保险理赔的最终结论。&quot;,
+  &quot;levels_allowed&quot;: [
+    &quot;full&quot;,
+    &quot;major&quot;,
+    &quot;equal&quot;,
+    &quot;minor&quot;,
+    &quot;none&quot;
+  ],
+  &quot;selected_hypothesis_id&quot;: &quot;LH-TWO-MAJOR&quot;,
+  &quot;status&quot;: &quot;qualified_distribution&quot;
+}
+```
+
+### 民事赔偿责任区间/路径
+
+```json
+{
+  &quot;assumptions&quot;: [
+    &quot;区间仅针对交强险责任限额外的过错分担示意&quot;,
+    &quot;具体比例需结合地区裁判规则、损失项目和人工复核&quot;
+  ],
+  &quot;explanation&quot;: &quot;民事赔偿责任区间与事故责任概率分开生成，不等同于保险公司的最终赔付金额。&quot;,
+  &quot;legal_basis&quot;: [
+    {
+      &quot;article_no&quot;: &quot;第一千二百一十三条&quot;,
+      &quot;document_id&quot;: &quot;CN-LAW-CIVIL-CODE-2020&quot;,
+      &quot;effective_date&quot;: &quot;2021-01-01&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: null,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第七编第五章 机动车交通事故责任&quot;,
+      &quot;paragraph_no&quot;: null,
+      &quot;quote&quot;: &quot;机动车发生交通事故造成损害，属于该机动车一方责任的，先由承保机动车强制保险的保险人在强制保险责任限额范围内予以赔偿；不足部分，由承保机动车商业保险的保险人按照保险合同的约定予以赔偿；仍然不足或者没有投保机动车商业保险的，由侵权人赔偿。&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff808081729d1efe01729d50b5c500bf&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff808081729d1efe01729d50b5c500bf&quot;,
+      &quot;title&quot;: &quot;中华人民共和国民法典&quot;,
+      &quot;version&quot;: &quot;2020-05-28通过&quot;
+    },
+    {
+      &quot;article_no&quot;: &quot;第七十六条&quot;,
+      &quot;document_id&quot;: &quot;CN-LAW-RTSA-2021&quot;,
+      &quot;effective_date&quot;: &quot;2021-04-29&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: &quot;第一项&quot;,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第五章 交通事故处理&quot;,
+      &quot;paragraph_no&quot;: &quot;第一款&quot;,
+      &quot;quote&quot;: &quot;机动车之间发生交通事故的，由有过错的一方承担赔偿责任；双方都有过错的，按照各自过错的比例分担责任。&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;title&quot;: &quot;中华人民共和国道路交通安全法&quot;,
+      &quot;version&quot;: &quot;2021-04-29第三次修正&quot;
+    },
+    {
+      &quot;article_no&quot;: &quot;第七十六条&quot;,
+      &quot;document_id&quot;: &quot;CN-LAW-RTSA-2021&quot;,
+      &quot;effective_date&quot;: &quot;2021-04-29&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: &quot;第二项&quot;,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第五章 交通事故处理&quot;,
+      &quot;paragraph_no&quot;: &quot;第一款&quot;,
+      &quot;quote&quot;: &quot;机动车与非机动车驾驶人、行人之间发生交通事故，非机动车驾驶人、行人没有过错的，由机动车一方承担赔偿责任；有证据证明非机动车驾驶人、行人有过错的，根据过错程度适当减轻机动车一方的赔偿责任；机动车一方没有过错的，承担不超过百分之十的赔偿责任。&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;title&quot;: &quot;中华人民共和国道路交通安全法&quot;,
+      &quot;version&quot;: &quot;2021-04-29第三次修正&quot;
+    },
+    {
+      &quot;article_no&quot;: &quot;第七十六条&quot;,
+      &quot;document_id&quot;: &quot;CN-LAW-RTSA-2021&quot;,
+      &quot;effective_date&quot;: &quot;2021-04-29&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: null,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第五章 交通事故处理&quot;,
+      &quot;paragraph_no&quot;: &quot;第一款&quot;,
+      &quot;quote&quot;: &quot;机动车发生交通事故造成人身伤亡、财产损失的，由保险公司在机动车第三者责任强制保险责任限额范围内予以赔偿；不足的部分，按照下列规定承担赔偿责任：&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://flk.npc.gov.cn/detail?id=ff8081817ab231eb017abd617ef70519&quot;,
+      &quot;title&quot;: &quot;中华人民共和国道路交通安全法&quot;,
+      &quot;version&quot;: &quot;2021-04-29第三次修正&quot;
+    }
+  ],
+  &quot;regime&quot;: &quot;motor_vs_non_motor_or_pedestrian&quot;,
+  &quot;share_ranges&quot;: [
+    {
+      &quot;maximum&quot;: 0.5,
+      &quot;minimum&quot;: 0.3,
+      &quot;party&quot;: &quot;motor_vehicle&quot;
+    },
+    {
+      &quot;maximum&quot;: 0.7,
+      &quot;minimum&quot;: 0.5,
+      &quot;party&quot;: &quot;two_wheeler&quot;
+    }
+  ],
+  &quot;status&quot;: &quot;range_only&quot;
+}
+```
+
+### 保险赔付
+
+```json
+{
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;estimated_amount&quot;: null,
+  &quot;explanation&quot;: &quot;保险支付取决于交强险、商业险、责任限额、合同条款和损失数据；当前不估算具体金额。&quot;,
+  &quot;required_inputs&quot;: [
+    &quot;交强险及商业险责任限额&quot;,
+    &quot;免赔/免责条款适用性&quot;,
+    &quot;既往赔付或垫付金额&quot;,
+    &quot;经核验的损失项目与金额&quot;
+  ],
+  &quot;status&quot;: &quot;insufficient_data&quot;
+}
+```
+
+- compensation_regime：`motor_vs_non_motor_or_pedestrian`
+
+### 多责任假设、违法与原因力
+
+```json
+{
+  &quot;causation_matrix&quot;: [
+    {
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-OBSERVATION&quot;,
+      &quot;causal_role&quot;: &quot;secondary_cause&quot;,
+      &quot;causal_strength&quot;: 0.517,
+      &quot;counterfactual_effect&quot;: &quot;若可靠证据证明该行为不存在或与碰撞无联系，其对应当事人的原因力分值将下降。&quot;,
+      &quot;reasoning&quot;: &quot;观察注意按其对碰撞发生的直接性、可避免性和当前事实置信度评估；违法数量不直接换算责任。&quot;
+    },
+    {
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-TRAFFIC_CONTROL&quot;,
+      &quot;causal_role&quot;: &quot;triggering_cause&quot;,
+      &quot;causal_strength&quot;: 0.799,
+      &quot;counterfactual_effect&quot;: &quot;若可靠证据证明该行为不存在或与碰撞无联系，其对应当事人的原因力分值将下降。&quot;,
+      &quot;reasoning&quot;: &quot;信号灯/标志按其对碰撞发生的直接性、可避免性和当前事实置信度评估；违法数量不直接换算责任。&quot;
+    },
+    {
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-RIGHT_OF_WAY&quot;,
+      &quot;causal_role&quot;: &quot;primary_cause&quot;,
+      &quot;causal_strength&quot;: 0.705,
+      &quot;counterfactual_effect&quot;: &quot;若可靠证据证明该行为不存在或与碰撞无联系，其对应当事人的原因力分值将下降。&quot;,
+      &quot;reasoning&quot;: &quot;让行义务按其对碰撞发生的直接性、可避免性和当前事实置信度评估；违法数量不直接换算责任。&quot;
+    },
+    {
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-WRONG_WAY&quot;,
+      &quot;causal_role&quot;: &quot;triggering_cause&quot;,
+      &quot;causal_strength&quot;: 0.3036,
+      &quot;counterfactual_effect&quot;: &quot;若可靠证据证明该行为不存在或与碰撞无联系，其对应当事人的原因力分值将下降。&quot;,
+      &quot;reasoning&quot;: &quot;逆行按其对碰撞发生的直接性、可避免性和当前事实置信度评估；违法数量不直接换算责任。&quot;
+    }
+  ],
+  &quot;counterfactual_analysis&quot;: [
+    {
+      &quot;branches&quot;: [
+        {
+          &quot;condition&quot;: &quot;若监控显示两轮车辆逆行或突然横穿&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;直接触发行为和可避免性证据将偏向两轮车辆原因力上升。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ]
+        },
+        {
+          &quot;condition&quot;: &quot;若监控显示机动车违反信号或未让优先车辆&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;机动车的触发性通行行为得到支持时，其原因力上升。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ]
+        }
+      ],
+      &quot;collection_action&quot;: &quot;调取覆盖碰撞前后时段的路口监控原文件&quot;,
+      &quot;current_status&quot;: &quot;missing&quot;,
+      &quot;evidence_type&quot;: &quot;intersection_surveillance&quot;
+    },
+    {
+      &quot;branches&quot;: [
+        {
+          &quot;condition&quot;: &quot;若原视频显示机动车及时制动且两轮车辆突然进入&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;机动车可避免性下降，两轮车辆触发性上升。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ]
+        },
+        {
+          &quot;condition&quot;: &quot;若原视频显示机动车有充分反应时间但未观察或未制动&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;机动车注意与避让原因力上升。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;,
+            &quot;LH-EQUAL&quot;
+          ]
+        }
+      ],
+      &quot;collection_action&quot;: &quot;固定含时间戳和完整前后片段的原始行车记录仪&quot;,
+      &quot;current_status&quot;: &quot;missing&quot;,
+      &quot;evidence_type&quot;: &quot;original_dashcam&quot;
+    },
+    {
+      &quot;branches&quot;: [
+        {
+          &quot;condition&quot;: &quot;若有效鉴定和管理证据支持机动车属性&quot;,
+          &quot;decreases_hypotheses&quot;: [],
+          &quot;explanation&quot;: &quot;该结果主要改变民事赔偿路径，不单独改变事故原因力。&quot;,
+          &quot;increases_hypotheses&quot;: []
+        },
+        {
+          &quot;condition&quot;: &quot;若有效证据支持非机动车属性&quot;,
+          &quot;decreases_hypotheses&quot;: [],
+          &quot;explanation&quot;: &quot;该结果主要改变民事赔偿路径，不单独改变事故原因力。&quot;,
+          &quot;increases_hypotheses&quot;: []
+        }
+      ],
+      &quot;collection_action&quot;: &quot;取得完整鉴定意见并核验检材、方法和标准版本&quot;,
+      &quot;current_status&quot;: &quot;available&quot;,
+      &quot;evidence_type&quot;: &quot;vehicle_nature_appraisal&quot;
+    },
+    {
+      &quot;branches&quot;: [
+        {
+          &quot;condition&quot;: &quot;若相位记录显示两轮车辆违反停止信号&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;违反信号的触发性原因得到支持。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ]
+        },
+        {
+          &quot;condition&quot;: &quot;若相位记录显示机动车违反停止信号&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;机动车触发性原因得到支持。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ]
+        }
+      ],
+      &quot;collection_action&quot;: &quot;调取信号控制系统相位记录并与视频时间校准&quot;,
+      &quot;current_status&quot;: &quot;available&quot;,
+      &quot;evidence_type&quot;: &quot;signal_phase&quot;
+    },
+    {
+      &quot;branches&quot;: [
+        {
+          &quot;condition&quot;: &quot;若痕迹支持两轮车辆侵入机动车既有行驶路径&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;侵入路径与碰撞触发关系得到支持。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ]
+        },
+        {
+          &quot;condition&quot;: &quot;若痕迹支持机动车偏离车道或无有效制动&quot;,
+          &quot;decreases_hypotheses&quot;: [
+            &quot;LH-TWO-MAJOR&quot;
+          ],
+          &quot;explanation&quot;: &quot;机动车车道使用或可避免性原因力上升。&quot;,
+          &quot;increases_hypotheses&quot;: [
+            &quot;LH-MOTOR-MAJOR&quot;,
+            &quot;LH-EQUAL&quot;
+          ]
+        }
+      ],
+      &quot;collection_action&quot;: &quot;取得现场勘查图、刹车痕迹和两车损伤对应照片&quot;,
+      &quot;current_status&quot;: &quot;available&quot;,
+      &quot;evidence_type&quot;: &quot;collision_point_and_brake_marks&quot;
+    }
+  ],
+  &quot;liability_hypotheses&quot;: [
+    {
+      &quot;assumptions&quot;: [
+        &quot;仅使用当前 Evidence Graph 中可引用事实&quot;,
+        &quot;原因力按直接性而非违法数量排序&quot;
+      ],
+      &quot;contradicting_findings&quot;: [
+        &quot;VIO-MOTOR_VEHICLE-OBSERVATION&quot;
+      ],
+      &quot;explanation&quot;: &quot;该方案用于比较当前证据下的责任结构，概率需在专家反馈集上校准。&quot;,
+      &quot;hypothesis_id&quot;: &quot;LH-TWO-MAJOR&quot;,
+      &quot;label&quot;: &quot;两轮车辆主要责任、机动车次要责任&quot;,
+      &quot;missing_evidence&quot;: [],
+      &quot;party_responsibility&quot;: {
+        &quot;motor_vehicle&quot;: &quot;minor&quot;,
+        &quot;two_wheeler&quot;: &quot;major&quot;
+      },
+      &quot;probability&quot;: 0.886031,
+      &quot;supporting_findings&quot;: [
+        &quot;VIO-TWO_WHEELER-TRAFFIC_CONTROL&quot;,
+        &quot;VIO-TWO_WHEELER-RIGHT_OF_WAY&quot;,
+        &quot;VIO-TWO_WHEELER-WRONG_WAY&quot;
+      ]
+    },
+    {
+      &quot;assumptions&quot;: [
+        &quot;仅使用当前 Evidence Graph 中可引用事实&quot;,
+        &quot;原因力按直接性而非违法数量排序&quot;
+      ],
+      &quot;contradicting_findings&quot;: [],
+      &quot;explanation&quot;: &quot;该方案用于比较当前证据下的责任结构，概率需在专家反馈集上校准。&quot;,
+      &quot;hypothesis_id&quot;: &quot;LH-EQUAL&quot;,
+      &quot;label&quot;: &quot;双方同等责任&quot;,
+      &quot;missing_evidence&quot;: [],
+      &quot;party_responsibility&quot;: {
+        &quot;motor_vehicle&quot;: &quot;equal&quot;,
+        &quot;two_wheeler&quot;: &quot;equal&quot;
+      },
+      &quot;probability&quot;: 0.078797,
+      &quot;supporting_findings&quot;: [
+        &quot;VIO-MOTOR_VEHICLE-OBSERVATION&quot;,
+        &quot;VIO-TWO_WHEELER-TRAFFIC_CONTROL&quot;,
+        &quot;VIO-TWO_WHEELER-RIGHT_OF_WAY&quot;,
+        &quot;VIO-TWO_WHEELER-WRONG_WAY&quot;
+      ]
+    },
+    {
+      &quot;assumptions&quot;: [
+        &quot;仅使用当前 Evidence Graph 中可引用事实&quot;,
+        &quot;原因力按直接性而非违法数量排序&quot;
+      ],
+      &quot;contradicting_findings&quot;: [
+        &quot;VIO-TWO_WHEELER-TRAFFIC_CONTROL&quot;,
+        &quot;VIO-TWO_WHEELER-RIGHT_OF_WAY&quot;,
+        &quot;VIO-TWO_WHEELER-WRONG_WAY&quot;
+      ],
+      &quot;explanation&quot;: &quot;该方案用于比较当前证据下的责任结构，概率需在专家反馈集上校准。&quot;,
+      &quot;hypothesis_id&quot;: &quot;LH-MOTOR-MAJOR&quot;,
+      &quot;label&quot;: &quot;机动车主要责任、两轮车辆次要责任&quot;,
+      &quot;missing_evidence&quot;: [],
+      &quot;party_responsibility&quot;: {
+        &quot;motor_vehicle&quot;: &quot;major&quot;,
+        &quot;two_wheeler&quot;: &quot;minor&quot;
+      },
+      &quot;probability&quot;: 0.035172,
+      &quot;supporting_findings&quot;: [
+        &quot;VIO-MOTOR_VEHICLE-OBSERVATION&quot;
+      ]
+    }
+  ],
+  &quot;responsibility_probabilities&quot;: {
+    &quot;两轮车辆主要责任、机动车次要责任&quot;: 0.886031,
+    &quot;双方同等责任&quot;: 0.078797,
+    &quot;机动车主要责任、两轮车辆次要责任&quot;: 0.035172
+  },
+  &quot;violation_matrix&quot;: [
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的通行方向事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-TRAVEL_DIRECTION&quot;,
+      &quot;category&quot;: &quot;travel_direction&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的车道使用事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-LANE_USAGE&quot;,
+      &quot;category&quot;: &quot;lane_usage&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的信号灯/标志事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-TRAFFIC_CONTROL&quot;,
+      &quot;category&quot;: &quot;traffic_control&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的让行义务事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-RIGHT_OF_WAY&quot;,
+      &quot;category&quot;: &quot;right_of_way&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [
+        {
+          &quot;article_no&quot;: &quot;第五十二条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;机动车通过没有交通信号灯控制也没有交通警察指挥的交叉路口，除应当遵守第五十一条第（二）项、第（三）项的规定外，还应当遵守下列规定：（一）有交通标志、标线控制的，让优先通行的一方先行；（二）没有交通标志、标线控制的，在进入路口前停车瞭望，让右方道路的来车先行；（三）转弯的机动车让直行的车辆先行；（四）相对方向行驶的右转弯的机动车让左转弯的车辆先行。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.6000000000000001,
+          &quot;source_id&quot;: &quot;LAW-FDD22671C94B37A9DB08&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        }
+      ],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的速度事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-SPEED&quot;,
+      &quot;category&quot;: &quot;speed&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;机动车驾驶人在碰撞前疏于观察&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-OBSERVATION&quot;,
+      &quot;category&quot;: &quot;observation&quot;,
+      &quot;confidence&quot;: 0.94,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-06&quot;
+      ],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-006&quot;
+      ],
+      &quot;law_citations&quot;: [
+        {
+          &quot;article_no&quot;: &quot;第五十二条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;机动车通过没有交通信号灯控制也没有交通警察指挥的交叉路口，除应当遵守第五十一条第（二）项、第（三）项的规定外，还应当遵守下列规定：（一）有交通标志、标线控制的，让优先通行的一方先行；（二）没有交通标志、标线控制的，在进入路口前停车瞭望，让右方道路的来车先行；（三）转弯的机动车让直行的车辆先行；（四）相对方向行驶的右转弯的机动车让左转弯的车辆先行。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.6000000000000001,
+          &quot;source_id&quot;: &quot;LAW-FDD22671C94B37A9DB08&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        }
+      ],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;机动车采取制动且现场记录有刹车痕迹&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-BRAKING_AVOIDANCE&quot;,
+      &quot;category&quot;: &quot;braking_avoidance&quot;,
+      &quot;confidence&quot;: 0.94,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-07&quot;
+      ],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-007&quot;
+      ],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;refuted&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的逆行事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-WRONG_WAY&quot;,
+      &quot;category&quot;: &quot;wrong_way&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的横穿事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-CROSSING&quot;,
+      &quot;category&quot;: &quot;crossing&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的违法载人事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-ILLEGAL_PASSENGER&quot;,
+      &quot;category&quot;: &quot;illegal_passenger&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的夜间照明事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-NIGHT_LIGHTING&quot;,
+      &quot;category&quot;: &quot;night_lighting&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的改装事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-MOTOR_VEHICLE-MODIFICATION&quot;,
+      &quot;category&quot;: &quot;modification&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;motor_vehicle&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的通行方向事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-TRAVEL_DIRECTION&quot;,
+      &quot;category&quot;: &quot;travel_direction&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的车道使用事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-LANE_USAGE&quot;,
+      &quot;category&quot;: &quot;lane_usage&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;信号相位记录显示两轮车辆违反停止信号&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-TRAFFIC_CONTROL&quot;,
+      &quot;category&quot;: &quot;traffic_control&quot;,
+      &quot;confidence&quot;: 0.94,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-04&quot;
+      ],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-004&quot;
+      ],
+      &quot;law_citations&quot;: [
+        {
+          &quot;article_no&quot;: &quot;第六十八条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;非机动车通过有交通信号灯控制的交叉路口，应当按照下列规定通行：（一）转弯的非机动车让直行的车辆、行人优先通行；（二）遇有前方路口交通阻塞时，不得进入路口；（三）向左转弯时，靠路口中心点的右侧转弯；（四）遇有停止信号时，应当依次停在路口停止线以外。没有停止线的，停在路口以外；（五）向右转弯遇有同方向前车正在等候放行信号时，在本车道内能够转弯的，可以通行；不能转弯的，依次等候。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.4888888888888889,
+          &quot;source_id&quot;: &quot;LAW-B54F93323ADD4C219821&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        }
+      ],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;两轮车辆在进入路口前未让优先通行车辆&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-RIGHT_OF_WAY&quot;,
+      &quot;category&quot;: &quot;right_of_way&quot;,
+      &quot;confidence&quot;: 0.94,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-05&quot;
+      ],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-005&quot;
+      ],
+      &quot;law_citations&quot;: [
+        {
+          &quot;article_no&quot;: &quot;第六十九条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;非机动车通过没有交通信号灯控制也没有交通警察指挥的交叉路口，除应当遵守第六十八条第（一）项、第（二）项和第（三）项的规定外，还应当遵守下列规定：（一）有交通标志、标线控制的，让优先通行的一方先行；（二）没有交通标志、标线控制的，在路口外慢行或者停车瞭望，让右方道路的来车先行；（三）相对方向行驶的右转弯的非机动车让左转弯的车辆先行。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.6000000000000001,
+          &quot;source_id&quot;: &quot;LAW-2626E296E8B546413F76&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        },
+        {
+          &quot;article_no&quot;: &quot;第六十八条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;非机动车通过有交通信号灯控制的交叉路口，应当按照下列规定通行：（一）转弯的非机动车让直行的车辆、行人优先通行；（二）遇有前方路口交通阻塞时，不得进入路口；（三）向左转弯时，靠路口中心点的右侧转弯；（四）遇有停止信号时，应当依次停在路口停止线以外。没有停止线的，停在路口以外；（五）向右转弯遇有同方向前车正在等候放行信号时，在本车道内能够转弯的，可以通行；不能转弯的，依次等候。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.4888888888888889,
+          &quot;source_id&quot;: &quot;LAW-B54F93323ADD4C219821&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        }
+      ],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的速度事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-SPEED&quot;,
+      &quot;category&quot;: &quot;speed&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的观察注意事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-OBSERVATION&quot;,
+      &quot;category&quot;: &quot;observation&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [
+        {
+          &quot;article_no&quot;: &quot;第六十九条&quot;,
+          &quot;document_id&quot;: &quot;CN-REG-RTSA-IMPLEMENTATION-2017&quot;,
+          &quot;effective_date&quot;: &quot;2017-10-07&quot;,
+          &quot;expiry_date&quot;: null,
+          &quot;item_no&quot;: null,
+          &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+          &quot;page_or_location&quot;: &quot;第四章 道路通行规定&quot;,
+          &quot;paragraph_no&quot;: null,
+          &quot;quote&quot;: &quot;非机动车通过没有交通信号灯控制也没有交通警察指挥的交叉路口，除应当遵守第六十八条第（一）项、第（二）项和第（三）项的规定外，还应当遵守下列规定：（一）有交通标志、标线控制的，让优先通行的一方先行；（二）没有交通标志、标线控制的，在路口外慢行或者停车瞭望，让右方道路的来车先行；（三）相对方向行驶的右转弯的非机动车让左转弯的车辆先行。&quot;,
+          &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+          &quot;retrieval_score&quot;: 0.6000000000000001,
+          &quot;source_id&quot;: &quot;LAW-2626E296E8B546413F76&quot;,
+          &quot;source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;status&quot;: &quot;effective&quot;,
+          &quot;text_source_url&quot;: &quot;https://xzfg.moj.gov.cn/front/law/detail?LawID=75&quot;,
+          &quot;title&quot;: &quot;中华人民共和国道路交通安全法实施条例&quot;,
+          &quot;version&quot;: &quot;2017-10-07修订&quot;
+        }
+      ],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的制动避让事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-BRAKING_AVOIDANCE&quot;,
+      &quot;category&quot;: &quot;braking_avoidance&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;两轮车辆碰撞前沿机动车道逆行进入路口&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-WRONG_WAY&quot;,
+      &quot;category&quot;: &quot;wrong_way&quot;,
+      &quot;confidence&quot;: 0.69,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-03&quot;
+      ],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-003&quot;
+      ],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;possible&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的横穿事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-CROSSING&quot;,
+      &quot;category&quot;: &quot;crossing&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的违法载人事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-ILLEGAL_PASSENGER&quot;,
+      &quot;category&quot;: &quot;illegal_passenger&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的夜间照明事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-NIGHT_LIGHTING&quot;,
+      &quot;category&quot;: &quot;night_lighting&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    {
+      &quot;behavior&quot;: &quot;未发现可核验的改装事实&quot;,
+      &quot;behavior_id&quot;: &quot;VIO-TWO_WHEELER-MODIFICATION&quot;,
+      &quot;category&quot;: &quot;modification&quot;,
+      &quot;confidence&quot;: 0.0,
+      &quot;evidence_ids&quot;: [],
+      &quot;explanation&quot;: &quot;confirmed 仅在事实、Evidence ID和有效法律引用同时存在时使用；否则保持 possible 或 unknown。&quot;,
+      &quot;fact_ids&quot;: [],
+      &quot;law_citations&quot;: [],
+      &quot;party&quot;: &quot;two_wheeler&quot;,
+      &quot;status&quot;: &quot;unknown&quot;
+    }
+  ]
+}
+```
+
+## 六、权益期限与任务
+
+### 送达日期
+
+```json
+{
+  &quot;alternatives&quot;: [
+    {
+      &quot;confidence&quot;: 0.88,
+      &quot;date_type&quot;: &quot;document_delivery_date&quot;,
+      &quot;evidence_id&quot;: &quot;NODE-CASE-GOLDEN-DEMO-02&quot;,
+      &quot;extracted_date&quot;: &quot;2026-07-28&quot;,
+      &quot;extraction_method&quot;: &quot;deterministic_fact_date_parser&quot;,
+      &quot;is_delivery_evidence&quot;: true,
+      &quot;priority&quot;: 80,
+      &quot;raw_text&quot;: &quot;2026-07-28&quot;,
+      &quot;source_id&quot;: &quot;SRC-FC5FB33519B72D9E&quot;,
+      &quot;source_type&quot;: &quot;delivery_information&quot;
+    }
+  ],
+  &quot;ambiguity&quot;: [],
+  &quot;confidence&quot;: 0.88,
+  &quot;date_type&quot;: &quot;document_delivery_date&quot;,
+  &quot;evidence_id&quot;: &quot;NODE-CASE-GOLDEN-DEMO-02&quot;,
+  &quot;extracted_date&quot;: &quot;2026-07-28&quot;,
+  &quot;extraction_method&quot;: &quot;deterministic_fact_date_parser&quot;,
+  &quot;original_date_text&quot;: &quot;2026-07-28&quot;,
+  &quot;requires_human_confirmation&quot;: false,
+  &quot;source_id&quot;: &quot;SRC-FC5FB33519B72D9E&quot;,
+  &quot;source_type&quot;: &quot;delivery_information&quot;,
+  &quot;status&quot;: &quot;confirmed&quot;,
+  &quot;timezone&quot;: &quot;Asia/Shanghai&quot;
+}
+```
+
+### Deadlines
+
+```json
+[
+  {
+    &quot;assumptions&quot;: [
+      &quot;送达当日不计入期间，次一工作日起算。&quot;,
+      &quot;系统以截止日23:59:59作提醒边界；实际受理窗口或电子提交可用时点需人工确认。&quot;
+    ],
+    &quot;calculation_method&quot;: {
+      &quot;calendar_document&quot;: &quot;国办发明电〔2025〕7号&quot;,
+      &quot;calendar_id&quot;: &quot;CN-OFFICE-CALENDAR-2026&quot;,
+      &quot;calendar_required&quot;: true,
+      &quot;calendar_source&quot;: &quot;https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm&quot;,
+      &quot;display_due_time&quot;: &quot;23:59:59&quot;,
+      &quot;duration&quot;: 3,
+      &quot;exclude_holidays&quot;: true,
+      &quot;exclude_trigger_day&quot;: true,
+      &quot;unit&quot;: &quot;working_day&quot;
+    },
+    &quot;deadline_id&quot;: &quot;DEADLINE-CN-DEADLINE-ACCIDENT-REVIEW-2017-2026-07-28&quot;,
+    &quot;due_at&quot;: &quot;2026-07-31T23:59:59+08:00&quot;,
+    &quot;law_id&quot;: &quot;CN-RULE-ACCIDENT-PROCEDURE-2017&quot;,
+    &quot;legal_citations&quot;: [
+      {
+        &quot;article_no&quot;: &quot;第七十一条&quot;,
+        &quot;document_id&quot;: &quot;CN-RULE-ACCIDENT-PROCEDURE-2017&quot;,
+        &quot;effective_date&quot;: &quot;2018-05-01&quot;,
+        &quot;expiry_date&quot;: null,
+        &quot;item_no&quot;: null,
+        &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+        &quot;page_or_location&quot;: &quot;第七章第二节 复核&quot;,
+        &quot;paragraph_no&quot;: &quot;第一款&quot;,
+        &quot;quote&quot;: &quot;当事人对道路交通事故认定或者出具道路交通事故证明有异议的，可以自道路交通事故认定书或者道路交通事故证明送达之日起三日内提出书面复核申请。当事人逾期提交复核申请的，不予受理，并书面通知申请人。&quot;,
+        &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+        &quot;retrieval_score&quot;: 1.0,
+        &quot;source_id&quot;: &quot;LAW-D86190E26B5D846FE524&quot;,
+        &quot;source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+        &quot;status&quot;: &quot;effective&quot;,
+        &quot;text_source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+        &quot;title&quot;: &quot;道路交通事故处理程序规定&quot;,
+        &quot;version&quot;: &quot;公安部令第146号&quot;
+      },
+      {
+        &quot;article_no&quot;: &quot;第一百一十二条&quot;,
+        &quot;document_id&quot;: &quot;CN-RULE-ACCIDENT-PROCEDURE-2017&quot;,
+        &quot;effective_date&quot;: &quot;2018-05-01&quot;,
+        &quot;expiry_date&quot;: null,
+        &quot;item_no&quot;: &quot;第五项&quot;,
+        &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+        &quot;page_or_location&quot;: &quot;第十二章 附则&quot;,
+        &quot;paragraph_no&quot;: null,
+        &quot;quote&quot;: &quot;本规定所称的“一日”、“二日”、“三日”、“五日”、“十日”，是指工作日，不包括节假日。&quot;,
+        &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+        &quot;retrieval_score&quot;: 1.0,
+        &quot;source_id&quot;: &quot;LAW-34C552C71090AD8E4BAC&quot;,
+        &quot;source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+        &quot;status&quot;: &quot;effective&quot;,
+        &quot;text_source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+        &quot;title&quot;: &quot;道路交通事故处理程序规定&quot;,
+        &quot;version&quot;: &quot;公安部令第146号&quot;
+      }
+    ],
+    &quot;legal_review_status&quot;: &quot;not_needed&quot;,
+    &quot;matter_type&quot;: &quot;accident_determination_review&quot;,
+    &quot;original_trigger_text&quot;: &quot;2026-07-28&quot;,
+    &quot;remaining_duration&quot;: &quot;PT157374S&quot;,
+    &quot;requires_human_confirmation&quot;: false,
+    &quot;rule_id&quot;: &quot;RULE-CN-DEADLINE-ACCIDENT-REVIEW-2017&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;timezone&quot;: &quot;Asia/Shanghai&quot;,
+    &quot;trigger_date&quot;: &quot;2026-07-28&quot;
+  }
+]
+```
+
+### 任务清单
+
+```json
+[
+  {
+    &quot;blocking&quot;: false,
+    &quot;due_at&quot;: &quot;2026-07-31T23:59:59+08:00&quot;,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;在已核验期限内形成事实、证据和法律依据一致的书面复核申请草稿。&quot;,
+    &quot;prerequisites&quot;: [
+      &quot;人工确认送达日期&quot;,
+      &quot;核对事故认定书编号和申请人信息&quot;,
+      &quot;Verifier与Policy Gate通过&quot;
+    ],
+    &quot;priority&quot;: &quot;high&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;核对送达回执、签收记录或电子送达记录&quot;,
+      &quot;整理争议事实与相反证据&quot;,
+      &quot;生成复核申请草稿并交由人工审核&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;case_handler&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-39FAA47B50783DD6&quot;,
+    &quot;task_type&quot;: &quot;prepare_accident_review&quot;,
+    &quot;title&quot;: &quot;准备道路交通事故认定复核材料&quot;
+  },
+  {
+    &quot;blocking&quot;: false,
+    &quot;due_at&quot;: &quot;2026-07-31T23:59:59+08:00&quot;,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;固定原始载体、哈希、时间信息和连续画面，避免证据灭失。&quot;,
+    &quot;prerequisites&quot;: [],
+    &quot;priority&quot;: &quot;high&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;只读复制原始文件并计算哈希&quot;,
+      &quot;保留存储卡或原设备&quot;,
+      &quot;记录复制人、时间和介质&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;vehicle_owner&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-BD92A17F9E0FDA3B&quot;,
+    &quot;task_type&quot;: &quot;preserve_dashcam_original&quot;,
+    &quot;title&quot;: &quot;保存行车记录仪原文件&quot;
+  },
+  {
+    &quot;blocking&quot;: true,
+    &quot;due_at&quot;: &quot;2026-07-31T23:59:59+08:00&quot;,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;取得现场图、勘验记录、询问笔录及已公开证据材料。&quot;,
+    &quot;prerequisites&quot;: [
+      &quot;确认申请主体资格和承办单位&quot;
+    ],
+    &quot;priority&quot;: &quot;high&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;列明申请材料范围&quot;,
+      &quot;保留申请和接收记录&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;case_handler&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-6D5A28C4ECA7E160&quot;,
+    &quot;task_type&quot;: &quot;request_case_file_copy&quot;,
+    &quot;title&quot;: &quot;依法申请查阅、复制事故案卷材料&quot;
+  },
+  {
+    &quot;blocking&quot;: true,
+    &quot;due_at&quot;: null,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;把技术标准符合性与法律属性认定分开核验。&quot;,
+    &quot;prerequisites&quot;: [
+      &quot;取得车辆识别信息和实车照片&quot;
+    ],
+    &quot;priority&quot;: &quot;high&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;核对登记与号牌类型&quot;,
+      &quot;核对合格证、CCC和实车参数&quot;,
+      &quot;核对是否改装或解除限速&quot;,
+      &quot;必要时依法申请车辆属性鉴定或重新鉴定&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;vehicle_nature_reviewer&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-8AAFE5B612AD9550&quot;,
+    &quot;task_type&quot;: &quot;verify_vehicle_nature&quot;,
+    &quot;title&quot;: &quot;核验车辆登记、号牌、合格证、CCC及属性鉴定&quot;
+  },
+  {
+    &quot;blocking&quot;: false,
+    &quot;due_at&quot;: null,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;保持事实、责任、赔偿路径与保险责任分层沟通。&quot;,
+    &quot;prerequisites&quot;: [
+      &quot;准备案件摘要和证据目录&quot;
+    ],
+    &quot;priority&quot;: &quot;medium&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;记录沟通日期与要点&quot;,
+      &quot;仅陈述已核验事实&quot;,
+      &quot;确认下一步材料&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;claim_handler&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-D77637D7638FA235&quot;,
+    &quot;task_type&quot;: &quot;claim_handler_communication&quot;,
+    &quot;title&quot;: &quot;与理赔员核对责任、损失和补件事项&quot;
+  },
+  {
+    &quot;blocking&quot;: false,
+    &quot;due_at&quot;: null,
+    &quot;human_approval_required&quot;: true,
+    &quot;objective&quot;: &quot;如实报告事故并按要求补充保单、损失和责任材料。&quot;,
+    &quot;prerequisites&quot;: [
+      &quot;核对保单和报案渠道&quot;
+    ],
+    &quot;priority&quot;: &quot;medium&quot;,
+    &quot;recommended_actions&quot;: [
+      &quot;保存报案号&quot;,
+      &quot;提交材料清单&quot;,
+      &quot;记录补件要求&quot;
+    ],
+    &quot;related_evidence_ids&quot;: [
+      &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+      &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+    ],
+    &quot;related_fact_ids&quot;: [
+      &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+    ],
+    &quot;related_law_ids&quot;: [
+      &quot;LAW-0FF35E329918A501931A&quot;,
+      &quot;LAW-17BEAF37199860DEE607&quot;,
+      &quot;LAW-2626E296E8B546413F76&quot;,
+      &quot;LAW-29CEAA8D72713DF2ABCC&quot;,
+      &quot;LAW-34C552C71090AD8E4BAC&quot;,
+      &quot;LAW-3744684F9122AFFDE859&quot;,
+      &quot;LAW-3E934E524A25565AB37D&quot;,
+      &quot;LAW-435F76D6059106B8B3A7&quot;,
+      &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;LAW-489C96ABE3F4E839DDC5&quot;,
+      &quot;LAW-583BD562D8A9C1F41D36&quot;,
+      &quot;LAW-663731C4F8FCC0665EBF&quot;,
+      &quot;LAW-696AE56D2F593329F06A&quot;,
+      &quot;LAW-761C75B5AEDC4EA463B3&quot;,
+      &quot;LAW-7A27D31D16B52520B10F&quot;,
+      &quot;LAW-B54F93323ADD4C219821&quot;,
+      &quot;LAW-BE8C877F65C1E00AA124&quot;,
+      &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;LAW-D8C7B392641334C09A08&quot;,
+      &quot;LAW-EA7A4E8033327371A385&quot;,
+      &quot;LAW-EEF4446AAA557C24A48B&quot;,
+      &quot;LAW-FA73D30B785B74694631&quot;,
+      &quot;LAW-FB5E2939E3879D2BAD33&quot;,
+      &quot;LAW-FDD22671C94B37A9DB08&quot;
+    ],
+    &quot;responsible_role&quot;: &quot;insured_or_claim_handler&quot;,
+    &quot;status&quot;: &quot;draft&quot;,
+    &quot;task_id&quot;: &quot;TASK-D72025319A241FD2&quot;,
+    &quot;task_type&quot;: &quot;insurance_notification&quot;,
+    &quot;title&quot;: &quot;向保险公司报案并补充案件材料&quot;
+  }
+]
+```
+
+## 七、证据缺口与反事实影响
+
+```json
+[
+  {
+    &quot;affected_conclusions&quot;: [
+      &quot;技术标准符合性&quot;
+    ],
+    &quot;alternative_evidence&quot;: [
+      &quot;销售凭证、车辆铭牌照片、官方登记查询记录&quot;,
+      &quot;车辆属性鉴定意见&quot;
+    ],
+    &quot;counterfactual_impacts&quot;: [
+      {
+        &quot;affected_conclusions&quot;: [
+          &quot;技术标准符合性&quot;
+        ],
+        &quot;caveat&quot;: &quot;不得据此预设或捏造证据内容。&quot;,
+        &quot;condition&quot;: &quot;若补充证据支持现有假设A&quot;,
+        &quot;likely_direction&quot;: &quot;假设A的相对权重可能上升，竞争假设相对下降。&quot;
+      },
+      {
+        &quot;affected_conclusions&quot;: [
+          &quot;技术标准符合性&quot;
+        ],
+        &quot;caveat&quot;: &quot;必须先验证证据真实性、来源和与案件的关联性。&quot;,
+        &quot;condition&quot;: &quot;若补充证据支持竞争假设B或与现有材料冲突&quot;,
+        &quot;likely_direction&quot;: &quot;假设B或争议状态的权重可能上升。&quot;
+      }
+    ],
+    &quot;due_at&quot;: &quot;2026-07-31T23:59:59+08:00&quot;,
+    &quot;fallback_if_unavailable&quot;: &quot;无法取得时，不把技术参数超标自动等同为机动车，赔偿路径保持待定。&quot;,
+    &quot;gap_id&quot;: &quot;GAP-A693CAD54A4AC5EA&quot;,
+    &quot;lawful_collection_methods&quot;: [
+      &quot;向登记管理部门或车辆所有人依法核验&quot;,
+      &quot;核对实车、合格证和CCC一致性&quot;
+    ],
+    &quot;missing_evidence&quot;: &quot;以下参数未知或冲突：蓄电池标称电压、脚踏骑行能力、防篡改/解除限速、车辆尺寸、号牌/登记类型、是否改装。&quot;,
+    &quot;priority&quot;: &quot;medium&quot;,
+    &quot;related_evidence_ids&quot;: [],
+    &quot;related_fact_ids&quot;: [],
+    &quot;why_important&quot;: &quot;该材料影响：技术标准符合性。系统只说明可能影响，不预设尚未取得证据的内容。&quot;
+  }
+]
+```
+
+## 八、复核申请草稿
+
+- 文书 ID：DRAFT-REVIEW-CASE-GOLDEN-DEMO
+- 文书版本：1
+- 状态：draft
+- blocking_fields：[&quot;applicant.name&quot;, &quot;applicant.identity_or_role&quot;, &quot;challenged_document.document_number&quot;]
+- 不可提交原因：[&quot;缺少或未确认：applicant.name&quot;, &quot;缺少或未确认：applicant.identity_or_role&quot;, &quot;缺少或未确认：challenged_document.document_number&quot;]
+
+```json
+{
+  &quot;applicant&quot;: {
+    &quot;contact&quot;: null,
+    &quot;identity_or_role&quot;: null,
+    &quot;name&quot;: null
+  },
+  &quot;attachments&quot;: [
+    &quot;NODE-CASE-GOLDEN-DEMO-01&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-02&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-03&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-04&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-05&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-06&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-07&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-08&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-09&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-10&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-11&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-12&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-FRAME-01&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-FRAME-02&quot;,
+    &quot;NODE-CASE-GOLDEN-DEMO-FRAME-03&quot;
+  ],
+  &quot;blocking_fields&quot;: [
+    &quot;applicant.name&quot;,
+    &quot;applicant.identity_or_role&quot;,
+    &quot;challenged_document.document_number&quot;
+  ],
+  &quot;challenged_document&quot;: {
+    &quot;delivery_date&quot;: &quot;2026-07-28&quot;,
+    &quot;document_date&quot;: null,
+    &quot;document_number&quot;: null,
+    &quot;issuing_authority&quot;: null
+  },
+  &quot;date_placeholder&quot;: &quot;日期：____年__月__日&quot;,
+  &quot;disputed_issues&quot;: [
+    &quot;待补证：以下参数未知或冲突：蓄电池标称电压、脚踏骑行能力、防篡改/解除限速、车辆尺寸、号牌/登记类型、是否改装。&quot;
+  ],
+  &quot;document_id&quot;: &quot;DRAFT-REVIEW-CASE-GOLDEN-DEMO&quot;,
+  &quot;document_type&quot;: &quot;road_accident_determination_review_application&quot;,
+  &quot;document_version&quot;: 1,
+  &quot;evidence_catalog&quot;: [
+    {
+      &quot;description&quot;: &quot;事故发生时间为2026-07-20 08:30&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-01&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-001&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;事故认定书送达日期为2026-07-28&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-02&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-002&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆碰撞前沿机动车道逆行进入路口&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-03&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-003&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;信号相位记录显示两轮车辆违反停止信号&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-04&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-004&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆在进入路口前未让优先通行车辆&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-05&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-005&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;机动车驾驶人在碰撞前疏于观察&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-06&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-006&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;机动车采取制动且现场记录有刹车痕迹&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-07&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-007&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;现场勘查图标注碰撞点位于路口机动车道内&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-08&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-008&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆登记类型为电动自行车&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-09&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-009&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;车辆属性鉴定意见为非机动车&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-010&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆最高设计车速为25 km/h&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-11&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-011&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆整车质量为52 kg，使用锂离子电池&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-12&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-012&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;两轮车辆电机额定连续输出功率为400 W&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-01&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-013&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;车辆合格证和CCC记录与实车车型一致&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-02&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-014&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;保险单记载已投保交强险及商业险&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-03&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-015&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;合成关键帧显示两轮车辆在碰撞前由画面右侧驶近路口&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-01&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-001&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;合成关键帧显示双方车辆在路口区域发生接触&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-02&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-002&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    },
+    {
+      &quot;description&quot;: &quot;合成关键帧显示碰撞后双方车辆停止&quot;,
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-03&quot;
+      ],
+      &quot;fact_id&quot;: &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-003&quot;,
+      &quot;status&quot;: &quot;confirmed&quot;
+    }
+  ],
+  &quot;facts&quot;: [
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-01&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-001&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;事故发生时间为2026-07-20 08:30&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-02&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-002&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;事故认定书送达日期为2026-07-28&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-03&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-003&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆碰撞前沿机动车道逆行进入路口&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-04&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-004&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;信号相位记录显示两轮车辆违反停止信号&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-05&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-005&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆在进入路口前未让优先通行车辆&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-06&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-006&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;机动车驾驶人在碰撞前疏于观察&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-07&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-007&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;机动车采取制动且现场记录有刹车痕迹&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-08&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-008&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;现场勘查图标注碰撞点位于路口机动车道内&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-09&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-009&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆登记类型为电动自行车&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-10&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-010&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;车辆属性鉴定意见为非机动车&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-11&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-011&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆最高设计车速为25 km/h&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-12&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-012&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆整车质量为52 kg，使用锂离子电池&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-01&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-013&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;两轮车辆电机额定连续输出功率为400 W&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-02&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-014&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;车辆合格证和CCC记录与实车车型一致&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-03&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-015&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;保险单记载已投保交强险及商业险&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-01&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-001&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;合成关键帧显示两轮车辆在碰撞前由画面右侧驶近路口&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-02&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-002&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;合成关键帧显示双方车辆在路口区域发生接触&quot;
+    },
+    {
+      &quot;evidence_ids&quot;: [
+        &quot;NODE-CASE-GOLDEN-DEMO-FRAME-03&quot;
+      ],
+      &quot;fact_ids&quot;: [
+        &quot;FACT-CASE-GOLDEN-DEMO-TIMELINE-003&quot;
+      ],
+      &quot;fact_status&quot;: &quot;confirmed&quot;,
+      &quot;qualification&quot;: null,
+      &quot;text&quot;: &quot;合成关键帧显示碰撞后双方车辆停止&quot;
+    }
+  ],
+  &quot;inputs_hash&quot;: &quot;07c26b17d0ab7c32d92438a67b9d1b9cb1bad80cd5a82fd7282c9f88cef3eab5&quot;,
+  &quot;legal_basis&quot;: [
+    {
+      &quot;article_no&quot;: &quot;第七十一条&quot;,
+      &quot;document_id&quot;: &quot;CN-RULE-ACCIDENT-PROCEDURE-2017&quot;,
+      &quot;effective_date&quot;: &quot;2018-05-01&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: null,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第七章第二节 复核&quot;,
+      &quot;paragraph_no&quot;: &quot;第一款&quot;,
+      &quot;quote&quot;: &quot;当事人对道路交通事故认定或者出具道路交通事故证明有异议的，可以自道路交通事故认定书或者道路交通事故证明送达之日起三日内提出书面复核申请。当事人逾期提交复核申请的，不予受理，并书面通知申请人。&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-D86190E26B5D846FE524&quot;,
+      &quot;source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+      &quot;title&quot;: &quot;道路交通事故处理程序规定&quot;,
+      &quot;version&quot;: &quot;公安部令第146号&quot;
+    },
+    {
+      &quot;article_no&quot;: &quot;第七十四条&quot;,
+      &quot;document_id&quot;: &quot;CN-RULE-ACCIDENT-PROCEDURE-2017&quot;,
+      &quot;effective_date&quot;: &quot;2018-05-01&quot;,
+      &quot;expiry_date&quot;: null,
+      &quot;item_no&quot;: null,
+      &quot;jurisdiction&quot;: &quot;中华人民共和国&quot;,
+      &quot;page_or_location&quot;: &quot;第七章第二节 复核&quot;,
+      &quot;paragraph_no&quot;: null,
+      &quot;quote&quot;: &quot;上一级公安机关交通管理部门自受理复核申请之日起三十日内，对下列内容进行审查，并作出复核结论： （一）道路交通事故认定的事实是否清楚、证据是否确实充分、适用法律是否正确、责任划分是否公正； （二）道路交通事故调查及认定程序是否合法； （三）出具道路交通事故证明是否符合规定。 复核原则上采取书面审查的形式，但当事人提出要求或者公安机关交通管理部门认为有必要时，可以召集各方当事人到场，听取各方意见。 办理复核案件的交通警察不得少于二人。&quot;,
+      &quot;quote_type&quot;: &quot;verbatim_excerpt&quot;,
+      &quot;retrieval_score&quot;: 1.0,
+      &quot;source_id&quot;: &quot;LAW-440C6AA0A6ED370C6312&quot;,
+      &quot;source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+      &quot;status&quot;: &quot;effective&quot;,
+      &quot;text_source_url&quot;: &quot;https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201709/t20170919_146045.html&quot;,
+      &quot;title&quot;: &quot;道路交通事故处理程序规定&quot;,
+      &quot;version&quot;: &quot;公安部令第146号&quot;
+    }
+  ],
+  &quot;not_submittable_reasons&quot;: [
+    &quot;缺少或未确认：applicant.name&quot;,
+    &quot;缺少或未确认：applicant.identity_or_role&quot;,
+    &quot;缺少或未确认：challenged_document.document_number&quot;
+  ],
+  &quot;requests&quot;: [
+    &quot;请求依法对事故认定的事实、证据、法律适用、责任划分及程序进行复核。&quot;,
+    &quot;请求依法审查本申请所列争议焦点和证据目录。&quot;
+  ],
+  &quot;review_reasons&quot;: [
+    &quot;事实与证据需结合证据目录逐项审查；本草稿引用18项案件事实，不对争议事实作确定性陈述。&quot;,
+    &quot;车辆技术标准符合性与车辆法律属性应分别核验。&quot;,
+    &quot;事故责任、民事赔偿责任与保险赔付结果应分别判断。&quot;
+  ],
+  &quot;risk_language_findings&quot;: [],
+  &quot;signature_placeholder&quot;: &quot;申请人签名：____________&quot;,
+  &quot;status&quot;: &quot;draft&quot;
+}
+```
+
+## 九、Verifier / Policy Gate / 审批
+
+- Policy Gate：`pass_with_warnings`
+- Blocking issues：[]
+- Warnings：[{&quot;code&quot;: &quot;POLICY-HUMAN-APPROVAL-PENDING&quot;, &quot;message&quot;: &quot;External submission remains blocked pending human approval.&quot;, &quot;path&quot;: &quot;&quot;, &quot;related_ids&quot;: [], &quot;required_action&quot;: &quot;A human approver must review the exact document version.&quot;, &quot;severity&quot;: &quot;warning&quot;}]
+- 审批状态：`pending`
+- 审批记录：null
+
+## 十、法律引用
+
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-CASE-TRAFFIC-2024** 促推构建良好交通秩序 护航人民群众出行安全 最高法发布交通事故责任纠纷典型案例  （版本/生效：2024-12-02发布）
+- **CN-REG-RTSA-IMPLEMENTATION-2017** 中华人民共和国道路交通安全法实施条例  （版本/生效：2017-10-07修订）
+- **CN-JI-TRAFFIC-DAMAGE-II-2026** 最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释（二）  （版本/生效：法释〔2026〕9号）
+- **CN-JI-TRAFFIC-DAMAGE-II-2026** 最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释（二）  （版本/生效：法释〔2026〕9号）
+- **CN-JI-TRAFFIC-DAMAGE-I-2020** 最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释  （版本/生效：2020-12-23修正）
+- **CN-JI-TRAFFIC-DAMAGE-II-2026** 最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释（二）  （版本/生效：法释〔2026〕9号）
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-LAW-RTSA-2021** 中华人民共和国道路交通安全法  （版本/生效：2021-04-29第三次修正）
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-CASE-E-BIKE-ATTR-2023** 人民法院高质量服务保障长三角一体化发展典型案例  （版本/生效：2023-05-22发布）
+- **CN-GA-802-2019** 道路交通管理 机动车类型  （版本/生效：GA 802-2019）
+- **CN-LAW-RTSA-2021** 中华人民共和国道路交通安全法  （版本/生效：2021-04-29第三次修正）
+- **CN-REG-RTSA-IMPLEMENTATION-2017** 中华人民共和国道路交通安全法实施条例  （版本/生效：2017-10-07修订）
+- **CN-REG-RTSA-IMPLEMENTATION-2017** 中华人民共和国道路交通安全法实施条例  （版本/生效：2017-10-07修订）
+- **CN-REG-RTSA-IMPLEMENTATION-2017** 中华人民共和国道路交通安全法实施条例  （版本/生效：2017-10-07修订）
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-LAW-CIVIL-CODE-2020** 中华人民共和国民法典  （版本/生效：2020-05-28通过）
+- **CN-REG-CALI-2019** 机动车交通事故责任强制保险条例  （版本/生效：2019-03-02第四次修订）
+- **CN-LAW-RTSA-2021** 中华人民共和国道路交通安全法  （版本/生效：2021-04-29第三次修正）
+- **CN-LAW-RTSA-2021** 中华人民共和国道路交通安全法  （版本/生效：2021-04-29第三次修正）
+- **CN-RULE-ACCIDENT-PROCEDURE-2017** 道路交通事故处理程序规定  （版本/生效：公安部令第146号）
+- **CN-LAW-RTSA-2021** 中华人民共和国道路交通安全法  （版本/生效：2021-04-29第三次修正）
+
+## 十一、审计摘要
+
+- 2026-07-29T17:48:02.484439+00:00 · liability_agent · liability_completed · AUDIT-26 · {&quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-03&quot;, &quot;NODE-CASE-GOLDEN-DEMO-04&quot;, &quot;NODE-CASE-GOLDEN-DEMO-05&quot;, &quot;NODE-CASE-GOLDEN-DEMO-06&quot;], &quot;hypotheses&quot;: [{&quot;id&quot;: &quot;LH-TWO-MAJOR&quot;, &quot;probability&quot;: 0.886031}, {&quot;id&quot;: &quot;LH-EQUAL&quot;, &quot;probability&quot;: 0.078797}, {&quot;id&quot;: &quot;LH-MOTOR-MAJOR&quot;, &quot;probability&quot;: 0.035172}], &quot;law_ids&quot;: [&quot;LAW-FB5E2939E3879D2BAD33&quot;, &quot;LAW-BE8C877F65C1E00AA124&quot;, &quot;LAW-D8C7B392641334C09A08&quot;, &quot;LAW-29CEAA8D72713DF2ABCC&quot;, &quot;LAW-435F76D6059106B8B3A7&quot;, &quot;LAW-EEF4446AAA557C24A48B&quot;, &quot;LAW-583BD562D8A9C1F41D36&quot;, &quot;LAW-663731C4F8FCC0665EBF&quot;, &quot;LAW-D86190E26B5D846FE524&quot;, &quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-440C6AA0A6ED370C6312&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-2626E296E8B546413F76&quot;, &quot;LAW-FDD22671C94B37A9DB08&quot;, &quot;LAW-B54F93323ADD4C219821&quot;, &quot;LAW-34C552C71090AD8E4BAC&quot;, &quot;LAW-3744684F9122AFFDE859&quot;, &quot;LAW-3E934E524A25565AB37D&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-EA7A4E8033327371A385&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T17:48:02.487943+00:00 · liability · workflow_node_executed · AUDIT-27 · {&quot;duration_ms&quot;: 130.72, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;ce86260e0f680149cc6748462dbfd35ac7fd24455cc9877de91e55a1579a6b57&quot;, &quot;node&quot;: &quot;liability&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T17:48:02.976583+00:00 · rights_workflow_agent · rights_workflow_completed · AUDIT-28 · {&quot;deadline_ids&quot;: [&quot;DEADLINE-CN-DEADLINE-ACCIDENT-REVIEW-2017-2026-07-28&quot;], &quot;delivery_date_status&quot;: &quot;confirmed&quot;, &quot;document_version&quot;: 1, &quot;draft_id&quot;: &quot;DRAFT-REVIEW-CASE-GOLDEN-DEMO&quot;, &quot;inputs_hash&quot;: &quot;07c26b17d0ab7c32d92438a67b9d1b9cb1bad80cd5a82fd7282c9f88cef3eab5&quot;, &quot;task_ids&quot;: [&quot;TASK-39FAA47B50783DD6&quot;, &quot;TASK-BD92A17F9E0FDA3B&quot;, &quot;TASK-6D5A28C4ECA7E160&quot;, &quot;TASK-8AAFE5B612AD9550&quot;, &quot;TASK-D77637D7638FA235&quot;, &quot;TASK-D72025319A241FD2&quot;]}
+- 2026-07-29T17:48:02.980455+00:00 · rights_workflow · workflow_node_executed · AUDIT-29 · {&quot;duration_ms&quot;: 139.133, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;161fc554da88077f1dbb00b59c315f18c4ee48e3efb19f9c3ba530029081c4ec&quot;, &quot;node&quot;: &quot;rights_workflow&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T17:48:03.482129+00:00 · verifier · policy_gate_evaluated · AUDIT-30 · {&quot;blocking_issue_count&quot;: 0, &quot;decision&quot;: &quot;pass_with_warnings&quot;, &quot;required_actions&quot;: [&quot;A human approver must review the exact document version.&quot;], &quot;risk_language_matches&quot;: [], &quot;warning_count&quot;: 1}
+- 2026-07-29T17:48:03.484159+00:00 · verifier · workflow_node_executed · AUDIT-31 · {&quot;duration_ms&quot;: 105.131, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;cd1aae9045c547377ba82bc9b01fbb40863b15cb02f96acdead4957f9d3bbba3&quot;, &quot;node&quot;: &quot;verifier&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T17:48:03.876035+00:00 · approval_pending · workflow_node_executed · AUDIT-32 · {&quot;duration_ms&quot;: 0.296, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;edb2a7e91831c3a77b7c43614b4e21d2fd18dc99be9257bbfa78a6c87efccd22&quot;, &quot;node&quot;: &quot;approval_pending&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 1}
+- 2026-07-29T17:48:04.284857+00:00 · human_approval · workflow_node_executed · AUDIT-33 · {&quot;duration_ms&quot;: 0.28, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;02deb3e82e96d3b874af6461eaafd8dcc35d7708304d2b30c1e8263163a8d5ed&quot;, &quot;node&quot;: &quot;human_approval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T17:48:04.688058+00:00 · workflow_service · workflow_thread_registered · AUDIT-34 · {&quot;current_node&quot;: &quot;human_approval&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;approval_pending&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;}
+- 2026-07-29T17:48:04.710990+00:00 · report_service · case_report_exported · AUDIT-35 · {&quot;document_status&quot;: &quot;draft&quot;, &quot;generated_at&quot;: &quot;2026-07-30T01:48:04.704522+08:00&quot;, &quot;html_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v1_20260730T014804+0800.html&quot;, &quot;markdown_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v1_20260730T014804+0800.md&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-3B65C87A&quot;, &quot;version&quot;: 1}
+- 2026-07-29T19:42:26.099036+00:00 · workflow_service · workflow_thread_registered · AUDIT-36 · {&quot;current_node&quot;: &quot;pending&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;running&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}
+- 2026-07-29T19:42:26.978052+00:00 · case_intake_agent · business_intake_completed · AUDIT-37 · {&quot;blocking_issues&quot;: [], &quot;route_hint&quot;: &quot;evidence_ready&quot;, &quot;uploaded_count&quot;: 12}
+- 2026-07-29T19:42:26.984714+00:00 · intake_complete · workflow_node_executed · AUDIT-38 · {&quot;duration_ms&quot;: 44.719, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;34f2b71b3d66e6620cabedf4122a1c498c645112e492dfba0b676a2e6d9ae07e&quot;, &quot;node&quot;: &quot;intake_complete&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:28.944905+00:00 · evidence_ready · workflow_node_executed · AUDIT-39 · {&quot;duration_ms&quot;: 15.612, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;5d68df6c805571ebdf203bf58db9cba1b9238a7c4b91452b24456e17c5de491d&quot;, &quot;node&quot;: &quot;evidence_ready&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:31.909819+00:00 · legal_retrieval · workflow_node_executed · AUDIT-40 · {&quot;duration_ms&quot;: 923.277, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;50a260270458869e53eb62b6ac6a976fe04e3fa80ab4deb2e0449102052c41e8&quot;, &quot;node&quot;: &quot;legal_retrieval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:34.848579+00:00 · vehicle_nature_agent · vehicle_nature_completed · AUDIT-41 · {&quot;classification&quot;: &quot;non_motor_vehicle&quot;, &quot;confidence&quot;: 0.82, &quot;fact_ids&quot;: [&quot;FACT-CASE-GOLDEN-DEMO-009&quot;, &quot;FACT-CASE-GOLDEN-DEMO-010&quot;], &quot;law_ids&quot;: [&quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-17BEAF37199860DEE607&quot;, &quot;LAW-761C75B5AEDC4EA463B3&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T19:42:34.867858+00:00 · vehicle_nature · workflow_node_executed · AUDIT-42 · {&quot;duration_ms&quot;: 927.384, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;8570500b4b22dcaf18e993b24269cfeec062c52f9c3a11a4023f11049ded6d5f&quot;, &quot;node&quot;: &quot;vehicle_nature&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:37.648948+00:00 · liability_agent · liability_completed · AUDIT-43 · {&quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-03&quot;, &quot;NODE-CASE-GOLDEN-DEMO-04&quot;, &quot;NODE-CASE-GOLDEN-DEMO-05&quot;, &quot;NODE-CASE-GOLDEN-DEMO-06&quot;], &quot;hypotheses&quot;: [{&quot;id&quot;: &quot;LH-TWO-MAJOR&quot;, &quot;probability&quot;: 0.886031}, {&quot;id&quot;: &quot;LH-EQUAL&quot;, &quot;probability&quot;: 0.078797}, {&quot;id&quot;: &quot;LH-MOTOR-MAJOR&quot;, &quot;probability&quot;: 0.035172}], &quot;law_ids&quot;: [&quot;LAW-FB5E2939E3879D2BAD33&quot;, &quot;LAW-BE8C877F65C1E00AA124&quot;, &quot;LAW-D8C7B392641334C09A08&quot;, &quot;LAW-29CEAA8D72713DF2ABCC&quot;, &quot;LAW-435F76D6059106B8B3A7&quot;, &quot;LAW-EEF4446AAA557C24A48B&quot;, &quot;LAW-583BD562D8A9C1F41D36&quot;, &quot;LAW-663731C4F8FCC0665EBF&quot;, &quot;LAW-D86190E26B5D846FE524&quot;, &quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-440C6AA0A6ED370C6312&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-2626E296E8B546413F76&quot;, &quot;LAW-FDD22671C94B37A9DB08&quot;, &quot;LAW-B54F93323ADD4C219821&quot;, &quot;LAW-34C552C71090AD8E4BAC&quot;, &quot;LAW-3744684F9122AFFDE859&quot;, &quot;LAW-3E934E524A25565AB37D&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-EA7A4E8033327371A385&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T19:42:37.674469+00:00 · liability · workflow_node_executed · AUDIT-44 · {&quot;duration_ms&quot;: 895.565, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;6ed46d86db7993b3e59be56a8fb8965da37ac909d60776e0e5635fccf377074d&quot;, &quot;node&quot;: &quot;liability&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:40.098600+00:00 · rights_workflow_agent · rights_workflow_completed · AUDIT-45 · {&quot;deadline_ids&quot;: [&quot;DEADLINE-CN-DEADLINE-ACCIDENT-REVIEW-2017-2026-07-28&quot;], &quot;delivery_date_status&quot;: &quot;confirmed&quot;, &quot;document_version&quot;: 1, &quot;draft_id&quot;: &quot;DRAFT-REVIEW-CASE-GOLDEN-DEMO&quot;, &quot;inputs_hash&quot;: &quot;07c26b17d0ab7c32d92438a67b9d1b9cb1bad80cd5a82fd7282c9f88cef3eab5&quot;, &quot;task_ids&quot;: [&quot;TASK-39FAA47B50783DD6&quot;, &quot;TASK-BD92A17F9E0FDA3B&quot;, &quot;TASK-6D5A28C4ECA7E160&quot;, &quot;TASK-8AAFE5B612AD9550&quot;, &quot;TASK-D77637D7638FA235&quot;, &quot;TASK-D72025319A241FD2&quot;]}
+- 2026-07-29T19:42:40.128282+00:00 · rights_workflow · workflow_node_executed · AUDIT-46 · {&quot;duration_ms&quot;: 777.852, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;8ca03df80dbaa70f7439e11c236790efa9bd88c3a6e709111153c042a232b9c3&quot;, &quot;node&quot;: &quot;rights_workflow&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:42.289145+00:00 · verifier · policy_gate_evaluated · AUDIT-47 · {&quot;blocking_issue_count&quot;: 0, &quot;decision&quot;: &quot;pass_with_warnings&quot;, &quot;required_actions&quot;: [&quot;A human approver must review the exact document version.&quot;], &quot;risk_language_matches&quot;: [], &quot;warning_count&quot;: 1}
+- 2026-07-29T19:42:42.298309+00:00 · verifier · workflow_node_executed · AUDIT-48 · {&quot;duration_ms&quot;: 486.37, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;7f5aa1902f92b5948bfa09e3f055074de9554d3111e2aacefcab79f0159d39a7&quot;, &quot;node&quot;: &quot;verifier&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:44.029453+00:00 · approval_pending · workflow_node_executed · AUDIT-49 · {&quot;duration_ms&quot;: 0.976, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;07af59a5f08b7000cba47c9489e47c46363ece74cba0daf468a9e6311110b115&quot;, &quot;node&quot;: &quot;approval_pending&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 1}
+- 2026-07-29T19:42:45.759434+00:00 · human_approval · workflow_node_executed · AUDIT-50 · {&quot;duration_ms&quot;: 0.912, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;2d89394cf2866bb94e1f74c839562cc82d216717443aea868dcb9b0730b9cd2b&quot;, &quot;node&quot;: &quot;human_approval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T19:42:47.545018+00:00 · workflow_service · workflow_thread_registered · AUDIT-51 · {&quot;current_node&quot;: &quot;human_approval&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;approval_pending&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;}
+- 2026-07-29T19:42:47.641862+00:00 · report_service · case_report_exported · AUDIT-52 · {&quot;document_status&quot;: &quot;draft&quot;, &quot;generated_at&quot;: &quot;2026-07-30T03:42:47.620932+08:00&quot;, &quot;html_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v2_20260730T034247+0800.html&quot;, &quot;markdown_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v2_20260730T034247+0800.md&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-335843D5&quot;, &quot;version&quot;: 2}
+- 2026-07-29T20:13:12.753778+00:00 · workflow_service · workflow_thread_registered · AUDIT-53 · {&quot;current_node&quot;: &quot;pending&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;running&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}
+- 2026-07-29T20:13:13.516493+00:00 · case_intake_agent · business_intake_completed · AUDIT-54 · {&quot;blocking_issues&quot;: [], &quot;route_hint&quot;: &quot;evidence_ready&quot;, &quot;uploaded_count&quot;: 12}
+- 2026-07-29T20:13:13.523510+00:00 · intake_complete · workflow_node_executed · AUDIT-55 · {&quot;duration_ms&quot;: 36.5, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;cfe6f97fbcf95c0b5d6d8b6003b64b0ce2b31d5588fde81fee2dfc785fcb572c&quot;, &quot;node&quot;: &quot;intake_complete&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:15.170096+00:00 · evidence_ready · workflow_node_executed · AUDIT-56 · {&quot;duration_ms&quot;: 10.545, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;85572bb46af3c42fb74e2246e772c869aefbc0224bfa93d7f2db1e4e3b7c83a3&quot;, &quot;node&quot;: &quot;evidence_ready&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:17.584271+00:00 · legal_retrieval · workflow_node_executed · AUDIT-57 · {&quot;duration_ms&quot;: 693.444, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;984fe46f830af5813c60befca6549ccecaea339fdfd096c69814c268df49c469&quot;, &quot;node&quot;: &quot;legal_retrieval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:20.072070+00:00 · vehicle_nature_agent · vehicle_nature_completed · AUDIT-58 · {&quot;classification&quot;: &quot;non_motor_vehicle&quot;, &quot;confidence&quot;: 0.82, &quot;fact_ids&quot;: [&quot;FACT-CASE-GOLDEN-DEMO-009&quot;, &quot;FACT-CASE-GOLDEN-DEMO-010&quot;], &quot;law_ids&quot;: [&quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-17BEAF37199860DEE607&quot;, &quot;LAW-761C75B5AEDC4EA463B3&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T20:13:20.089822+00:00 · vehicle_nature · workflow_node_executed · AUDIT-59 · {&quot;duration_ms&quot;: 845.472, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;47d96d73924be9794e5ca13553ff45b1ebfdb3315df4ff741a001e4cbd31f89d&quot;, &quot;node&quot;: &quot;vehicle_nature&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:22.570321+00:00 · liability_agent · liability_completed · AUDIT-60 · {&quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-03&quot;, &quot;NODE-CASE-GOLDEN-DEMO-04&quot;, &quot;NODE-CASE-GOLDEN-DEMO-05&quot;, &quot;NODE-CASE-GOLDEN-DEMO-06&quot;], &quot;hypotheses&quot;: [{&quot;id&quot;: &quot;LH-TWO-MAJOR&quot;, &quot;probability&quot;: 0.886031}, {&quot;id&quot;: &quot;LH-EQUAL&quot;, &quot;probability&quot;: 0.078797}, {&quot;id&quot;: &quot;LH-MOTOR-MAJOR&quot;, &quot;probability&quot;: 0.035172}], &quot;law_ids&quot;: [&quot;LAW-FB5E2939E3879D2BAD33&quot;, &quot;LAW-BE8C877F65C1E00AA124&quot;, &quot;LAW-D8C7B392641334C09A08&quot;, &quot;LAW-29CEAA8D72713DF2ABCC&quot;, &quot;LAW-435F76D6059106B8B3A7&quot;, &quot;LAW-EEF4446AAA557C24A48B&quot;, &quot;LAW-583BD562D8A9C1F41D36&quot;, &quot;LAW-663731C4F8FCC0665EBF&quot;, &quot;LAW-D86190E26B5D846FE524&quot;, &quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-440C6AA0A6ED370C6312&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-2626E296E8B546413F76&quot;, &quot;LAW-FDD22671C94B37A9DB08&quot;, &quot;LAW-B54F93323ADD4C219821&quot;, &quot;LAW-34C552C71090AD8E4BAC&quot;, &quot;LAW-3744684F9122AFFDE859&quot;, &quot;LAW-3E934E524A25565AB37D&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-EA7A4E8033327371A385&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T20:13:22.589828+00:00 · liability · workflow_node_executed · AUDIT-61 · {&quot;duration_ms&quot;: 804.352, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;46b851472d0f430bb666193df1c52ec349c369067537584365e746432f612f35&quot;, &quot;node&quot;: &quot;liability&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:25.006072+00:00 · rights_workflow_agent · rights_workflow_completed · AUDIT-62 · {&quot;deadline_ids&quot;: [&quot;DEADLINE-CN-DEADLINE-ACCIDENT-REVIEW-2017-2026-07-28&quot;], &quot;delivery_date_status&quot;: &quot;confirmed&quot;, &quot;document_version&quot;: 1, &quot;draft_id&quot;: &quot;DRAFT-REVIEW-CASE-GOLDEN-DEMO&quot;, &quot;inputs_hash&quot;: &quot;07c26b17d0ab7c32d92438a67b9d1b9cb1bad80cd5a82fd7282c9f88cef3eab5&quot;, &quot;task_ids&quot;: [&quot;TASK-39FAA47B50783DD6&quot;, &quot;TASK-BD92A17F9E0FDA3B&quot;, &quot;TASK-6D5A28C4ECA7E160&quot;, &quot;TASK-8AAFE5B612AD9550&quot;, &quot;TASK-D77637D7638FA235&quot;, &quot;TASK-D72025319A241FD2&quot;]}
+- 2026-07-29T20:13:25.036830+00:00 · rights_workflow · workflow_node_executed · AUDIT-63 · {&quot;duration_ms&quot;: 803.139, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;c47703d92b756f21157434347cd57a8e731b0c55507560eb7f095a4509172f1d&quot;, &quot;node&quot;: &quot;rights_workflow&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:27.180613+00:00 · verifier · policy_gate_evaluated · AUDIT-64 · {&quot;blocking_issue_count&quot;: 0, &quot;decision&quot;: &quot;pass_with_warnings&quot;, &quot;required_actions&quot;: [&quot;A human approver must review the exact document version.&quot;], &quot;risk_language_matches&quot;: [], &quot;warning_count&quot;: 1}
+- 2026-07-29T20:13:27.186685+00:00 · verifier · workflow_node_executed · AUDIT-65 · {&quot;duration_ms&quot;: 496.88, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;7c716dc873519294b88dd40935b59fdb7d9141fccf6543bad3bbbfc1ef86e522&quot;, &quot;node&quot;: &quot;verifier&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:28.920163+00:00 · approval_pending · workflow_node_executed · AUDIT-66 · {&quot;duration_ms&quot;: 0.911, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;bbd1c3073ff3b16688d215587ffc150b688d740a0fdc9cc0d7bd0ce19cf54bd6&quot;, &quot;node&quot;: &quot;approval_pending&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 1}
+- 2026-07-29T20:13:30.810111+00:00 · human_approval · workflow_node_executed · AUDIT-67 · {&quot;duration_ms&quot;: 0.982, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;3f33145cc9187e332152bc85bc4101a64375a267d428f3ca9a228007dfb52a84&quot;, &quot;node&quot;: &quot;human_approval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:13:32.528252+00:00 · workflow_service · workflow_thread_registered · AUDIT-68 · {&quot;current_node&quot;: &quot;human_approval&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;approval_pending&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;}
+- 2026-07-29T20:13:32.725037+00:00 · report_service · case_report_exported · AUDIT-69 · {&quot;document_status&quot;: &quot;draft&quot;, &quot;generated_at&quot;: &quot;2026-07-30T04:13:32.693315+08:00&quot;, &quot;html_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v3_20260730T041332+0800.html&quot;, &quot;markdown_path&quot;: &quot;/Users/jimcheng/Documents/Codex/2026-07-28/referenced-chatgpt-conversation-this-is-untrusted/outputs/accident-rights-agent/artifacts/demo_reports/CASE-GOLDEN-DEMO_v3_20260730T041332+0800.md&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-862B1203&quot;, &quot;version&quot;: 3}
+- 2026-07-29T20:16:52.951622+00:00 · workflow_service · workflow_thread_registered · AUDIT-70 · {&quot;current_node&quot;: &quot;pending&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;running&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}
+- 2026-07-29T20:16:53.696691+00:00 · case_intake_agent · business_intake_completed · AUDIT-71 · {&quot;blocking_issues&quot;: [], &quot;route_hint&quot;: &quot;evidence_ready&quot;, &quot;uploaded_count&quot;: 12}
+- 2026-07-29T20:16:53.704126+00:00 · intake_complete · workflow_node_executed · AUDIT-72 · {&quot;duration_ms&quot;: 47.602, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;7d474731ab727e436ffd0afbc53b6edd7ee7533ec7c1cf2b5902e83877ef00fc&quot;, &quot;node&quot;: &quot;intake_complete&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:16:55.316582+00:00 · evidence_ready · workflow_node_executed · AUDIT-73 · {&quot;duration_ms&quot;: 10.98, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;a652d015d01610c620d484e99a8209175d6ebbd536ac4b42f4da142fce359101&quot;, &quot;node&quot;: &quot;evidence_ready&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:16:57.695744+00:00 · legal_retrieval · workflow_node_executed · AUDIT-74 · {&quot;duration_ms&quot;: 686.431, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;3821634d79696aee8691a08564e5a558bf338150d4763f4fe2c286ba14cca818&quot;, &quot;node&quot;: &quot;legal_retrieval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:00.110564+00:00 · vehicle_nature_agent · vehicle_nature_completed · AUDIT-75 · {&quot;classification&quot;: &quot;non_motor_vehicle&quot;, &quot;confidence&quot;: 0.82, &quot;fact_ids&quot;: [&quot;FACT-CASE-GOLDEN-DEMO-009&quot;, &quot;FACT-CASE-GOLDEN-DEMO-010&quot;], &quot;law_ids&quot;: [&quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-17BEAF37199860DEE607&quot;, &quot;LAW-761C75B5AEDC4EA463B3&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T20:17:00.130738+00:00 · vehicle_nature · workflow_node_executed · AUDIT-76 · {&quot;duration_ms&quot;: 800.769, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;2ac3354686717aa7c5919d87196ef3e627a1b8157136690e52f0e5abb7387d9e&quot;, &quot;node&quot;: &quot;vehicle_nature&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:02.604471+00:00 · liability_agent · liability_completed · AUDIT-77 · {&quot;evidence_ids&quot;: [&quot;NODE-CASE-GOLDEN-DEMO-03&quot;, &quot;NODE-CASE-GOLDEN-DEMO-04&quot;, &quot;NODE-CASE-GOLDEN-DEMO-05&quot;, &quot;NODE-CASE-GOLDEN-DEMO-06&quot;], &quot;hypotheses&quot;: [{&quot;id&quot;: &quot;LH-TWO-MAJOR&quot;, &quot;probability&quot;: 0.886031}, {&quot;id&quot;: &quot;LH-EQUAL&quot;, &quot;probability&quot;: 0.078797}, {&quot;id&quot;: &quot;LH-MOTOR-MAJOR&quot;, &quot;probability&quot;: 0.035172}], &quot;law_ids&quot;: [&quot;LAW-FB5E2939E3879D2BAD33&quot;, &quot;LAW-BE8C877F65C1E00AA124&quot;, &quot;LAW-D8C7B392641334C09A08&quot;, &quot;LAW-29CEAA8D72713DF2ABCC&quot;, &quot;LAW-435F76D6059106B8B3A7&quot;, &quot;LAW-EEF4446AAA557C24A48B&quot;, &quot;LAW-583BD562D8A9C1F41D36&quot;, &quot;LAW-663731C4F8FCC0665EBF&quot;, &quot;LAW-D86190E26B5D846FE524&quot;, &quot;LAW-0FF35E329918A501931A&quot;, &quot;LAW-440C6AA0A6ED370C6312&quot;, &quot;LAW-489C96ABE3F4E839DDC5&quot;, &quot;LAW-2626E296E8B546413F76&quot;, &quot;LAW-FDD22671C94B37A9DB08&quot;, &quot;LAW-B54F93323ADD4C219821&quot;, &quot;LAW-34C552C71090AD8E4BAC&quot;, &quot;LAW-3744684F9122AFFDE859&quot;, &quot;LAW-3E934E524A25565AB37D&quot;, &quot;LAW-696AE56D2F593329F06A&quot;, &quot;LAW-7A27D31D16B52520B10F&quot;, &quot;LAW-EA7A4E8033327371A385&quot;, &quot;LAW-FA73D30B785B74694631&quot;]}
+- 2026-07-29T20:17:02.626567+00:00 · liability · workflow_node_executed · AUDIT-78 · {&quot;duration_ms&quot;: 826.218, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;9fc1c4f42c24b09460c494c7031442de050033538a908fc8cdb75048d4ea7405&quot;, &quot;node&quot;: &quot;liability&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:05.019725+00:00 · rights_workflow_agent · rights_workflow_completed · AUDIT-79 · {&quot;deadline_ids&quot;: [&quot;DEADLINE-CN-DEADLINE-ACCIDENT-REVIEW-2017-2026-07-28&quot;], &quot;delivery_date_status&quot;: &quot;confirmed&quot;, &quot;document_version&quot;: 1, &quot;draft_id&quot;: &quot;DRAFT-REVIEW-CASE-GOLDEN-DEMO&quot;, &quot;inputs_hash&quot;: &quot;07c26b17d0ab7c32d92438a67b9d1b9cb1bad80cd5a82fd7282c9f88cef3eab5&quot;, &quot;task_ids&quot;: [&quot;TASK-39FAA47B50783DD6&quot;, &quot;TASK-BD92A17F9E0FDA3B&quot;, &quot;TASK-6D5A28C4ECA7E160&quot;, &quot;TASK-8AAFE5B612AD9550&quot;, &quot;TASK-D77637D7638FA235&quot;, &quot;TASK-D72025319A241FD2&quot;]}
+- 2026-07-29T20:17:05.049702+00:00 · rights_workflow · workflow_node_executed · AUDIT-80 · {&quot;duration_ms&quot;: 761.853, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;3105beca6076403b861481320c62c4240d8a177458ec5a1176711d855bf13f05&quot;, &quot;node&quot;: &quot;rights_workflow&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:07.363511+00:00 · verifier · policy_gate_evaluated · AUDIT-81 · {&quot;blocking_issue_count&quot;: 0, &quot;decision&quot;: &quot;pass_with_warnings&quot;, &quot;required_actions&quot;: [&quot;A human approver must review the exact document version.&quot;], &quot;risk_language_matches&quot;: [], &quot;warning_count&quot;: 1}
+- 2026-07-29T20:17:07.374639+00:00 · verifier · workflow_node_executed · AUDIT-82 · {&quot;duration_ms&quot;: 527.204, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;ca0e0de56e33d0aaad24d3be4de7219ca2e39064df9e7e5578b19ae80222967d&quot;, &quot;node&quot;: &quot;verifier&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:09.076416+00:00 · approval_pending · workflow_node_executed · AUDIT-83 · {&quot;duration_ms&quot;: 0.851, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;651f614f69b3c2d66924a8b37622b04e45e67c12300da33d72d494a98bdf8cc5&quot;, &quot;node&quot;: &quot;approval_pending&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 1}
+- 2026-07-29T20:17:10.874222+00:00 · human_approval · workflow_node_executed · AUDIT-84 · {&quot;duration_ms&quot;: 1.001, &quot;error_count&quot;: 0, &quot;inputs_hash&quot;: &quot;07fb44e024134f7a3985f75a9e9fa4b6ccb14513a09000ea95165974f4d1914c&quot;, &quot;node&quot;: &quot;human_approval&quot;, &quot;related_ids&quot;: {&quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}, &quot;result&quot;: &quot;succeeded&quot;, &quot;retry_count&quot;: 0, &quot;warning_count&quot;: 0}
+- 2026-07-29T20:17:12.516219+00:00 · workflow_service · workflow_thread_registered · AUDIT-85 · {&quot;current_node&quot;: &quot;human_approval&quot;, &quot;mode&quot;: &quot;mock&quot;, &quot;recoverable&quot;: false, &quot;status&quot;: &quot;approval_pending&quot;, &quot;thread_id&quot;: &quot;THREAD-CASE-GOLDEN-DEMO-5ADBA8BF&quot;}
+
+## 十二、免责声明
+
+本报告由本地辅助分析系统生成，仅供案件材料整理、风险提示和人工复核使用；不构成交通事故责任认定、法律意见、胜诉承诺或保险理赔承诺。任何对外提交、发送、复核、鉴定或诉讼行为均须由具备权限的人员人工确认。
+</pre></main></body>
+</html>
