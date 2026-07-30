@@ -16,7 +16,11 @@ from app.services.case_service import CaseService
 from app.services.report_service import ReportService
 from app.services.workflow_service import WorkflowService
 from app.ui.owner_view_models import (
+    insurer_review_html,
+    insurer_summary_html,
+    insurer_task_rows,
     owner_action_html,
+    owner_appraisal_guidance_html,
     owner_communication_script,
     owner_material_rows,
     owner_overview_html,
@@ -86,6 +90,12 @@ OWNER_TASK_HEADERS = [
     "谁来协助",
 ]
 OWNER_MATERIAL_HEADERS = ["材料", "分类", "提供方", "状态"]
+INSURER_TASK_HEADERS = [
+    "协助车主完成",
+    "什么时候前",
+    "理赔员现在怎么做",
+    "做到什么算完成",
+]
 
 CSS = """
 :root { --brand: #0d6b4f; --paper: #f6f7f3; --ink: #17221e;
@@ -126,12 +136,32 @@ CSS = """
 .priority-pill { background: #fff0e6; color: #a3430d; }
 .due-pill { background: #eef3f0; color: #3f544c; }
 .action-note { font-size: 13px; border-top: 1px solid #e6e9e7; padding-top: 12px; }
+.appraisal-action, .insurer-summary, .insurer-review {
+  background: white; border: 1px solid #dfe6e1; border-radius: 18px;
+  padding: 22px 24px; margin-bottom: 14px;
+}
+.appraisal-action { border-left: 6px solid #315e8e; }
+.appraisal-action h2, .insurer-summary h2, .insurer-review h2 {
+  margin: 6px 0 10px; color: var(--ink);
+}
+.appraisal-action li { margin: 6px 0; }
+.legal-basis { background: #edf3fa; border-radius: 10px; padding: 11px 13px; }
+.supplement-note { color: #75500d; background: #fff4dd;
+  border-radius: 10px; padding: 11px 13px; }
+.insurer-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.insurer-summary-grid article { background: #f5f7f5; border-radius: 13px; padding: 15px; }
+.insurer-summary-grid span, .insurer-summary-grid small {
+  display: block; color: var(--muted); font-size: 13px;
+}
+.insurer-summary-grid strong { display: block; margin: 7px 0; }
+.advanced-workbench { opacity: .92; margin-top: 14px; }
 .primary-cta button { min-height: 48px; font-size: 16px; font-weight: 700; }
 .professional { margin-top: 18px; opacity: .96; }
 .professional summary { font-weight: 700; color: #45544f; }
 .status-card { border: 1px solid #dce3dc; border-radius: 14px; padding: 12px; }
 @media (max-width: 900px) {
   .owner-summary-grid { grid-template-columns: 1fr 1fr; }
+  .insurer-summary-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .owner-summary-grid { grid-template-columns: 1fr; }
@@ -157,8 +187,7 @@ class GradioController:
         for item in self.cases.list_cases():
             case_id = item.metadata.case_id
             is_internal_fixture = (
-                case_id.startswith("CASE-EXP-")
-                or case_id == "CASE-ORCHESTRATOR-DEMO"
+                case_id.startswith("CASE-EXP-") or case_id == "CASE-ORCHESTRATOR-DEMO"
             )
             if (
                 is_internal_fixture
@@ -208,9 +237,7 @@ class GradioController:
         if fixture == "golden":
             case_id = seed_golden_case(self.cases.workspace)
         else:
-            case_id, _ = seed_experience_case(
-                self.cases.workspace, fixture
-            )
+            case_id, _ = seed_experience_case(self.cases.workspace, fixture)
         return (
             case_id,
             "",
@@ -263,9 +290,14 @@ class GradioController:
             ),
             owner_overview_html(case, state),
             owner_action_html(case, state),
+            owner_appraisal_guidance_html(state),
             owner_task_rows(case, state),
             self._owner_task_dropdown(state, case),
             owner_material_rows(case),
+            insurer_summary_html(case, state),
+            insurer_task_rows(case, state),
+            owner_material_rows(case),
+            insurer_review_html(state),
             self._source_rows(case_id),
             progress_rows(state),
             overview,
@@ -285,29 +317,25 @@ class GradioController:
         files: Any,
         role: str,
         provider: str,
-    ) -> tuple[list[list[Any]], list[list[Any]], str]:
+    ) -> tuple[list[list[Any]], list[list[Any]], list[list[Any]], str]:
         if not case_id:
             raise ValueError("请先创建或选择事故。")
         paths = _file_paths(files)
         if not paths:
             raise ValueError("请先选择要补充的材料。")
-        before = {
-            item.source_id for item in self.cases.sources(case_id)
-        }
+        before = {item.source_id for item in self.cases.sources(case_id)}
         sources = self.cases.ingest_files(case_id, paths, role=role)
-        added = [
-            item.source_id
-            for item in sources
-            if item.source_id not in before
-        ]
+        added = [item.source_id for item in sources if item.source_id not in before]
         self.cases.record_collaboration_materials(
             case_id,
             added,
             provider=provider,
         )
         case = self.cases.export_case(case_id)
+        material_rows = owner_material_rows(case)
         return (
-            owner_material_rows(case),
+            material_rows,
+            material_rows,
             self._source_rows(case_id),
             f"已接收 {len(added)} 份{provider}材料；原文件和提供方记录均已保留。",
         )
@@ -317,7 +345,7 @@ class GradioController:
         case_id: str,
         task_id: str,
         state: dict[str, Any],
-    ) -> tuple[list[list[Any]], Any, str, str]:
+    ) -> tuple[list[list[Any]], Any, str, list[list[Any]], str]:
         if not case_id or not task_id:
             raise ValueError("请选择要完成的权益行动。")
         self.cases.record_owner_task_status(
@@ -330,14 +358,21 @@ class GradioController:
             owner_task_rows(case, state or {}),
             self._owner_task_dropdown(state or {}, case),
             owner_action_html(case, state or {}),
+            insurer_task_rows(case, state or {}),
             "已标记为完成，并写入案件记录。",
         )
 
     @staticmethod
     def generate_communication(
-        target: str, state: dict[str, Any]
+        target: str,
+        procedure_stage: str,
+        state: dict[str, Any],
     ) -> str:
-        return owner_communication_script(state or {}, target)
+        return owner_communication_script(
+            state or {},
+            target,
+            procedure_stage=procedure_stage,
+        )
 
     def record_communication(
         self,
@@ -373,9 +408,7 @@ class GradioController:
             f"{source_id} 的材料分类已修正为 {role}；原文件未被修改。"
         )
 
-    def reconstruct(
-        self, case_id: str, mode: str
-    ) -> tuple[list[list[Any]], str]:
+    def reconstruct(self, case_id: str, mode: str) -> tuple[list[list[Any]], str]:
         result = self.cases.reconstruct(case_id, mode=mode)
         return self._source_rows(case_id), (
             f"证据还原状态：{result['status']}；"
@@ -383,9 +416,7 @@ class GradioController:
             f"高成本解析重跑={result.get('high_cost_parser_reexecuted', False)}。"
         )
 
-    def start(
-        self, case_id: str, mode: str
-    ) -> Generator[tuple[Any, ...], None, None]:
+    def start(self, case_id: str, mode: str) -> Generator[tuple[Any, ...], None, None]:
         if not case_id:
             raise ValueError("请先创建或选择案件。")
         yield from self._workflow_updates(
@@ -446,7 +477,7 @@ class GradioController:
         decision: str,
         approver: str,
         comments: str,
-    ) -> tuple[dict[str, Any], dict[str, Any], str]:
+    ) -> tuple[dict[str, Any], str, dict[str, Any], str]:
         try:
             result = self.workflows.decide_approval(
                 thread_id,
@@ -458,6 +489,7 @@ class GradioController:
             state = result["state"]
             return (
                 approval_view(state),
+                insurer_review_html(state),
                 state,
                 "审批已记录。批准仅代表 approved_for_manual_submission，"
                 "系统不会自动标记 submitted/sent。",
@@ -467,17 +499,18 @@ class GradioController:
                 state = self.workflows.state(thread_id, mode=mode)
             except Exception:
                 state = {}
-            return approval_view(state), state, f"审批未生效：{exc}"
+            return (
+                approval_view(state),
+                insurer_review_html(state),
+                state,
+                f"审批未生效：{exc}",
+            )
 
     @staticmethod
-    def approval_button_state(
-        decision: str, state: dict[str, Any]
-    ):
+    def approval_button_state(decision: str, state: dict[str, Any]):
         import gradio as gr
 
-        enabled = decision != "approved" or approval_view(
-            state or {}
-        )["can_approve"]
+        enabled = decision != "approved" or approval_view(state or {})["can_approve"]
         return gr.Button(interactive=enabled)
 
     def export_report(
@@ -513,9 +546,7 @@ class GradioController:
         for envelope in updates:
             yield self._render_workflow(envelope)
 
-    def _render_workflow(
-        self, envelope: dict[str, Any]
-    ) -> tuple[Any, ...]:
+    def _render_workflow(self, envelope: dict[str, Any]) -> tuple[Any, ...]:
         state = envelope["state"]
         case = self.cases.export_case(envelope["case_id"])
         overview = progress_overview(
@@ -534,9 +565,14 @@ class GradioController:
             envelope["thread_id"],
             owner_overview_html(case, state),
             owner_action_html(case, state),
+            owner_appraisal_guidance_html(state),
             owner_task_rows(case, state),
             self._owner_task_dropdown(state, case),
             owner_material_rows(case),
+            insurer_summary_html(case, state),
+            insurer_task_rows(case, state),
+            owner_material_rows(case),
+            insurer_review_html(state),
             progress_rows(state),
             overview,
             state,
@@ -583,9 +619,7 @@ class GradioController:
         )
 
     @staticmethod
-    def _owner_task_dropdown(
-        state: dict[str, Any], case: dict[str, Any]
-    ):
+    def _owner_task_dropdown(state: dict[str, Any], case: dict[str, Any]):
         import gradio as gr
 
         choices = owner_task_choices(state, case)
@@ -608,9 +642,7 @@ def build_app(
             "Gradio is required. Install requirements.lock before launch."
         ) from exc
 
-    selected_case_root = Path(
-        case_root or os.getenv("CASE_ROOT") or "data/cases"
-    )
+    selected_case_root = Path(case_root or os.getenv("CASE_ROOT") or "data/cases")
     selected_checkpoint = Path(
         checkpoint_path
         or os.getenv(
@@ -667,9 +699,7 @@ def build_app(
                 visible=False,
             )
             thread_id_state = gr.Textbox(interactive=False, visible=False)
-            owner_refresh = gr.Button(
-                "刷新当前事故", variant="secondary", scale=1
-            )
+            owner_refresh = gr.Button("刷新当前事故", variant="secondary", scale=1)
         with gr.Row():
             owner_fixture = gr.Dropdown(
                 [
@@ -681,14 +711,13 @@ def build_app(
                 label="快速体验",
                 scale=5,
             )
-            owner_load_fixture = gr.Button(
-                "载入体验案例", variant="primary", scale=1
-            )
+            owner_load_fixture = gr.Button("载入体验案例", variant="primary", scale=1)
         notice = gr.Markdown("请选择事故，或载入体验案例。")
         workflow_state = gr.State({})
 
         with gr.Tabs():
             with gr.Tab("案件概览", id="owner-overview"):
+                owner_next_action = gr.HTML()
                 owner_overview = gr.HTML()
                 with gr.Row():
                     owner_start = gr.Button(
@@ -702,7 +731,7 @@ def build_app(
                 )
 
             with gr.Tab("权益行动", id="owner-actions"):
-                owner_next_action = gr.HTML()
+                owner_appraisal_guidance = gr.HTML()
                 owner_task_table = gr.Dataframe(
                     headers=OWNER_TASK_HEADERS,
                     datatype=["str"] * len(OWNER_TASK_HEADERS),
@@ -726,14 +755,25 @@ def build_app(
                         ["交管部门", "事故相对方", "保险理赔员"],
                         value="交管部门",
                         label="准备与谁沟通？",
+                        scale=3,
+                    )
+                    procedure_stage = gr.Dropdown(
+                        [
+                            "交管部门尚未委托鉴定",
+                            "已收到鉴定意见并有异议",
+                            "原鉴定遗漏事项或取得新材料",
+                            "已进入法院诉讼",
+                        ],
+                        value="交管部门尚未委托鉴定",
+                        label="车辆鉴定进行到哪一步？",
                         scale=4,
                     )
                     generate_communication = gr.Button(
-                        "生成沟通要点", variant="primary", scale=1
+                        "生成可用文书", variant="primary", scale=1
                     )
                 communication_script = gr.Textbox(
-                    label="沟通草稿（核对后由您本人使用）",
-                    lines=8,
+                    label="申请书 / 沟通草稿（核对后由您本人使用）",
+                    lines=16,
                 )
                 communication_result = gr.Textbox(
                     label="沟通后记录对方答复或下一步",
@@ -791,9 +831,7 @@ def build_app(
                     ],
                     type="filepath",
                 )
-                owner_add_files = gr.Button(
-                    "加入当前事故材料", variant="primary"
-                )
+                owner_add_files = gr.Button("加入当前事故材料", variant="primary")
                 with gr.Accordion("这是一起新事故？", open=False):
                     gr.Markdown("填写三项基本信息即可创建，其他材料可以稍后补充。")
                     with gr.Row():
@@ -806,17 +844,69 @@ def build_app(
                             label="认定书送达日期（可稍后补充）",
                             placeholder="2026-07-28",
                         )
-                    owner_create_case = gr.Button(
-                        "创建这起事故", variant="secondary"
-                    )
+                    owner_create_case = gr.Button("创建这起事故", variant="secondary")
 
         with gr.Accordion(
-            "保险公司 / 专业工作台",
+            "保险公司协作台",
             open=False,
             elem_classes=["professional"],
         ):
             gr.Markdown(
-                "以下区域供保险理赔员、法律审核人员和技术演示使用。"
+                "理赔人员只需完成三件事：提醒车主处理最紧急事项、协助补齐材料、"
+                "核对文书是否具备人工提交条件。"
+            )
+            insurer_summary = gr.HTML()
+            with gr.Tabs():
+                with gr.Tab("协助车主"):
+                    insurer_task_table = gr.Dataframe(
+                        headers=INSURER_TASK_HEADERS,
+                        datatype=["str"] * len(INSURER_TASK_HEADERS),
+                        interactive=False,
+                        wrap=True,
+                        label="当前协助清单",
+                    )
+                with gr.Tab("补充材料"):
+                    gr.Markdown(
+                        "请在上方“案件材料”中选择“保险公司补充”并上传；"
+                        "这里仅汇总已收到的材料，不再维护第二套材料入口。"
+                    )
+                    insurer_material_table = gr.Dataframe(
+                        headers=OWNER_MATERIAL_HEADERS,
+                        datatype=["str"] * len(OWNER_MATERIAL_HEADERS),
+                        interactive=False,
+                        wrap=True,
+                        label="材料协作情况",
+                    )
+                with gr.Tab("审核文书"):
+                    insurer_review_summary = gr.HTML()
+                    with gr.Row():
+                        insurer_approval_decision = gr.Radio(
+                            [
+                                ("批准供人工提交", "approved"),
+                                ("拒绝", "rejected"),
+                                ("要求修改", "changes_requested"),
+                            ],
+                            value="changes_requested",
+                            label="审核决定",
+                        )
+                        insurer_approver = gr.Textbox(label="审核人姓名")
+                    insurer_comments = gr.Textbox(
+                        label="审核意见",
+                        lines=3,
+                        placeholder="请说明需补充的事实、证据或修改内容。",
+                    )
+                    insurer_decide_button = gr.Button(
+                        "保存审核结果",
+                        variant="primary",
+                    )
+
+        with gr.Accordion(
+            "高级详情与技术诊断（仅在异常时展开）",
+            open=False,
+            elem_classes=["professional", "advanced-workbench"],
+        ):
+            gr.Markdown(
+                "以下区域供法律审核人员和技术演示使用，普通车主与理赔人员无需操作。"
                 "所有对外文书默认 `draft`；批准后也只允许人工提交，系统不会自动发送。",
                 elem_classes=["safety"],
             )
@@ -877,9 +967,7 @@ def build_app(
                     )
                     with gr.Row():
                         save_case = gr.Button("保存案件但暂不运行")
-                        save_and_start = gr.Button(
-                            "保存并开始分析", variant="primary"
-                        )
+                        save_and_start = gr.Button("保存并开始分析", variant="primary")
                         add_files = gr.Button("向当前案件追加材料")
                         reconstruct = gr.Button("执行/复用证据还原")
                     with gr.Row():
@@ -892,9 +980,7 @@ def build_app(
                             value="golden",
                             label="合成演示案件",
                         )
-                        load_fixture = gr.Button(
-                            "载入合成案件", variant="primary"
-                        )
+                        load_fixture = gr.Button("载入合成案件", variant="primary")
                     source_table = gr.Dataframe(
                         headers=SOURCE_HEADERS,
                         datatype=["str"] * len(SOURCE_HEADERS),
@@ -903,9 +989,7 @@ def build_app(
                         label="材料清单（真实 Evidence Graph）",
                     )
                     with gr.Row():
-                        correction_source_id = gr.Textbox(
-                            label="待修正 Evidence ID"
-                        )
+                        correction_source_id = gr.Textbox(label="待修正 Evidence ID")
                         correction_role = gr.Dropdown(
                             [(item.value, item.value) for item in SourceRole],
                             value=SourceRole.OTHER.value,
@@ -919,9 +1003,7 @@ def build_app(
                         pause_button = gr.Button("安全停止")
                         resume_button = gr.Button("从 checkpoint 恢复")
                         retry_button = gr.Button("仅重试失败节点")
-                    progress_overview_json = gr.JSON(
-                        label="总体进度 / checkpoint"
-                    )
+                    progress_overview_json = gr.JSON(label="总体进度 / checkpoint")
                     progress_table = gr.Dataframe(
                         headers=PROGRESS_HEADERS,
                         datatype=["str"] * len(PROGRESS_HEADERS),
@@ -962,18 +1044,12 @@ def build_app(
                     evidence_choice = gr.Dropdown(label="查看原始证据")
                     with gr.Row():
                         original_file = gr.File(label="安全下载 / 打开")
-                        image_preview = gr.Image(
-                            label="图片/关键帧", interactive=False
-                        )
-                        video_preview = gr.Video(
-                            label="视频", interactive=False
-                        )
+                        image_preview = gr.Image(label="图片/关键帧", interactive=False)
+                        video_preview = gr.Video(label="视频", interactive=False)
                     evidence_metadata = gr.JSON(label="证据元数据")
 
                 with gr.Tab("责任分析", id="liability"):
-                    liability_json = gr.JSON(
-                        label="车辆属性 / 责任 / 赔偿 / 引用链"
-                    )
+                    liability_json = gr.JSON(label="车辆属性 / 责任 / 赔偿 / 引用链")
 
                 with gr.Tab("权益任务", id="rights"):
                     rights_json = gr.JSON(
@@ -981,9 +1057,7 @@ def build_app(
                     )
 
                 with gr.Tab("人工批准", id="approval"):
-                    approval_json = gr.JSON(
-                        label="待审批文书 / Policy Gate / 变更摘要"
-                    )
+                    approval_json = gr.JSON(label="待审批文书 / Policy Gate / 变更摘要")
                     with gr.Row():
                         approval_decision = gr.Radio(
                             [
@@ -995,12 +1069,8 @@ def build_app(
                             label="决定",
                         )
                         approver = gr.Textbox(label="审批人")
-                    approval_comments = gr.Textbox(
-                        label="审批意见", lines=3
-                    )
-                    decide_button = gr.Button(
-                        "记录人工决定", variant="primary"
-                    )
+                    approval_comments = gr.Textbox(label="审批意见", lines=3)
+                    decide_button = gr.Button("记录人工决定", variant="primary")
 
                 with gr.Tab("审计日志", id="audit"):
                     with gr.Row():
@@ -1047,9 +1117,7 @@ def build_app(
                     with gr.Row():
                         markdown_report = gr.File(label="Markdown")
                         html_report = gr.File(label="HTML")
-                    raw_state = gr.JSON(
-                        label="当前真实 CaseState（调试/验收）"
-                    )
+                    raw_state = gr.JSON(label="当前真实 CaseState（调试/验收）")
 
         load_outputs = [
             case_id_state,
@@ -1061,9 +1129,14 @@ def build_app(
             delivery_date,
             owner_overview,
             owner_next_action,
+            owner_appraisal_guidance,
             owner_task_table,
             owner_task_choice,
             owner_material_table,
+            insurer_summary,
+            insurer_task_table,
+            insurer_material_table,
+            insurer_review_summary,
             source_table,
             progress_table,
             progress_overview_json,
@@ -1196,7 +1269,12 @@ def build_app(
                 owner_material_role,
                 material_provider,
             ],
-            [owner_material_table, source_table, notice],
+            [
+                owner_material_table,
+                insurer_material_table,
+                source_table,
+                notice,
+            ],
         )
         owner_complete_task.click(
             controller.complete_owner_task,
@@ -1205,12 +1283,13 @@ def build_app(
                 owner_task_table,
                 owner_task_choice,
                 owner_next_action,
+                insurer_task_table,
                 notice,
             ],
         )
         generate_communication.click(
             controller.generate_communication,
-            [communication_target, workflow_state],
+            [communication_target, procedure_stage, workflow_state],
             [communication_script],
         )
         save_communication.click(
@@ -1233,9 +1312,14 @@ def build_app(
             thread_id_state,
             owner_overview,
             owner_next_action,
+            owner_appraisal_guidance,
             owner_task_table,
             owner_task_choice,
             owner_material_table,
+            insurer_summary,
+            insurer_task_table,
+            insurer_material_table,
+            insurer_review_summary,
             progress_table,
             progress_overview_json,
             workflow_state,
@@ -1311,12 +1395,38 @@ def build_app(
                 approver,
                 approval_comments,
             ],
-            [approval_json, workflow_state, notice],
+            [
+                approval_json,
+                insurer_review_summary,
+                workflow_state,
+                notice,
+            ],
         )
         approval_decision.change(
             controller.approval_button_state,
             [approval_decision, workflow_state],
             [decide_button],
+        )
+        insurer_decide_button.click(
+            controller.decide,
+            [
+                thread_id_state,
+                mode,
+                insurer_approval_decision,
+                insurer_approver,
+                insurer_comments,
+            ],
+            [
+                approval_json,
+                insurer_review_summary,
+                workflow_state,
+                notice,
+            ],
+        )
+        insurer_approval_decision.change(
+            controller.approval_button_state,
+            [insurer_approval_decision, workflow_state],
+            [insurer_decide_button],
         )
         audit_refresh.click(
             controller.refresh_audit,
@@ -1334,18 +1444,14 @@ def build_app(
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--host", default=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1")
-    )
+    parser.add_argument("--host", default=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1"))
     parser.add_argument(
         "--port",
         type=int,
         default=int(os.getenv("GRADIO_SERVER_PORT", "7860")),
     )
     parser.add_argument("--case-root", default=os.getenv("CASE_ROOT"))
-    parser.add_argument(
-        "--checkpoint", default=os.getenv("ORCHESTRATOR_CHECKPOINT_DB")
-    )
+    parser.add_argument("--checkpoint", default=os.getenv("ORCHESTRATOR_CHECKPOINT_DB"))
     parser.add_argument("--report-root", default=os.getenv("REPORT_ROOT"))
     args = parser.parse_args()
     app = build_app(

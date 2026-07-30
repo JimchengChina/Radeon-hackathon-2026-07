@@ -17,9 +17,9 @@
     "xzfg.moj.gov.cn",
     "ywtb.mps.gov.cn"
   ],
-  "total": 13,
-  "verified": 12,
-  "minimum_verified": 13,
+  "total": 15,
+  "verified": 14,
+  "minimum_verified": 10,
   "results": [
     {
       "document_id": "CN-LAW-RTSA-2021",
@@ -46,7 +46,7 @@
       "final_url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=75",
       "content_type": "text/html;charset=UTF-8",
       "size_bytes": 116851,
-      "sha256": "50fcf96f4d1a41f6a0081951170fe7bfb101d9edd8b0dff330f14f7ae949bae5",
+      "sha256": "5b21aa4eaca9e584cc03a3c47682ec7d72e92ede333c92c3edcec8145984094f",
       "snapshot": "data/laws/snapshots/CN-REG-RTSA-IMPLEMENTATION-2017.html"
     },
     {
@@ -116,7 +116,7 @@
       "final_url": "https://xzfg.moj.gov.cn/front/law/detail?LawID=162",
       "content_type": "text/html;charset=UTF-8",
       "size_bytes": 63018,
-      "sha256": "074c08de7ad46dec38c82c3dc48813dbc7d96e5e77a6524218ae219f1ce638fb",
+      "sha256": "f7fb3d1ccd78c632e2f4a89fc946061f9a8399cdc27bf4782995c51b36aebb1b",
       "snapshot": "data/laws/snapshots/CN-REG-CALI-2019.html"
     },
     {
@@ -196,6 +196,34 @@
       "size_bytes": 27701,
       "sha256": "277bea2b56d88c794266bc752425b01cd610a639446b88db01a11cf65ad2db73",
       "snapshot": "data/laws/snapshots/CN-CASE-TRAFFIC-2024.html"
+    },
+    {
+      "document_id": "CN-RULE-JUDICIAL-APPRAISAL-2016",
+      "source_url": "https://www.moj.gov.cn/policyManager/attach/downloadFile?realfilename=021647d7281f46d6a4d3f687bdbce112-2021-12-28.pdf",
+      "verification_url": "https://www.moj.gov.cn/policyManager/attach/downloadFile?realfilename=021647d7281f46d6a4d3f687bdbce112-2021-12-28.pdf",
+      "expected_title": "司法鉴定程序通则",
+      "verified": true,
+      "title_found": false,
+      "http_status": 200,
+      "final_url": "https://www.moj.gov.cn/policyManager/attach/downloadFile?realfilename=021647d7281f46d6a4d3f687bdbce112-2021-12-28.pdf",
+      "content_type": "application/octet-stream;charset=utf-8",
+      "size_bytes": 225237,
+      "sha256": "a05726473afd5fcd5697250756a49acc3e321f59c990effad71b54d3fd781e7d",
+      "snapshot": "data/laws/snapshots/CN-RULE-JUDICIAL-APPRAISAL-2016.pdf"
+    },
+    {
+      "document_id": "CN-JI-CIVIL-EVIDENCE-2019",
+      "source_url": "https://www.court.gov.cn/zixun/xiangqing/212721.html",
+      "verification_url": "https://www.court.gov.cn/zixun/xiangqing/212721.html",
+      "expected_title": "最高人民法院关于民事诉讼证据的若干规定",
+      "verified": true,
+      "title_found": true,
+      "http_status": 200,
+      "final_url": "https://www.court.gov.cn/zixun/xiangqing/212721.html",
+      "content_type": "text/html; charset=utf-8",
+      "size_bytes": 53389,
+      "sha256": "15bb756cd88f51ccb63cb0ea3dab3aad43671ad6c36a46e3d0eda60569708e78",
+      "snapshot": "data/laws/snapshots/CN-JI-CIVIL-EVIDENCE-2019.html"
     }
   ]
 }

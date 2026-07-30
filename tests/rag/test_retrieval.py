@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def test_twelve_regression_questions_recall_and_citation_completeness(
+def test_fifteen_regression_questions_recall_and_citation_completeness(
     legal_retriever,
 ):
     questions = json.loads(
@@ -17,8 +17,7 @@ def test_twelve_regression_questions_recall_and_citation_completeness(
             question["question"], top_k=4, candidate_k=10
         )
         expected = {
-            (item["document_id"], item["article_no"])
-            for item in question["expected"]
+            (item["document_id"], item["article_no"]) for item in question["expected"]
         }
         ranks = [
             index
@@ -39,7 +38,7 @@ def test_twelve_regression_questions_recall_and_citation_completeness(
             )
             for citation in citations
         )
-    assert len(questions) == 12
+    assert len(questions) == 15
     assert len(reciprocal_ranks) / len(questions) == 1.0
     assert sum(reciprocal_ranks) / len(questions) >= 0.75
     assert complete / len(questions) == 1.0

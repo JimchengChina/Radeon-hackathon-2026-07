@@ -146,11 +146,43 @@
       "expected_title": "道路交通事故处理程序规定",
       "sections": [
         {
+          "article_no": "第四十九条",
+          "paragraph_no": "第一款",
+          "item_no": null,
+          "page_or_location": "第六章第四节 检验、鉴定",
+          "text": "需要进行检验、鉴定的，公安机关交通管理部门应当按照有关规定，自事故现场调查结束之日起三日内委托具备资质的鉴定机构进行检验、鉴定。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第五十四条",
+          "paragraph_no": null,
+          "item_no": null,
+          "page_or_location": "第六章第四节 检验、鉴定",
+          "text": "鉴定机构应当在规定的期限内完成检验、鉴定，并出具书面检验报告、鉴定意见，由鉴定人签名，鉴定意见还应当加盖机构印章。检验报告、鉴定意见应当载明委托人、委托日期和事项、提交的相关材料、检验鉴定时间、依据和结论性意见；通过分析得出结论性意见的，应当有分析证明过程。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第五十五条",
+          "paragraph_no": "第二款",
+          "item_no": null,
+          "page_or_location": "第六章第四节 检验、鉴定",
+          "text": "检验报告、鉴定意见有前款规定情形之一的，经县级以上公安机关交通管理部门负责人批准，应当在收到检验报告、鉴定意见之日起三日内重新委托检验、鉴定。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
           "article_no": "第五十六条",
           "paragraph_no": "第一款",
           "item_no": null,
           "page_or_location": "第六章第四节 检验、鉴定",
           "text": "当事人对检验报告、鉴定意见有异议，申请重新检验、鉴定的，应当自公安机关交通管理部门送达之日起三日内提出书面申请，经县级以上公安机关交通管理部门负责人批准，原办案单位应当重新委托检验、鉴定。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第五十七条",
+          "paragraph_no": null,
+          "item_no": null,
+          "page_or_location": "第六章第四节 检验、鉴定",
+          "text": "重新检验、鉴定应当另行委托鉴定机构。",
           "quote_type": "verbatim_excerpt"
         },
         {
@@ -600,6 +632,94 @@
           "item_no": null,
           "page_or_location": "非机动车逆行与机动车事故赔偿责任认定",
           "text": "审理法院认为，根据《中华人民共和国道路交通安全法》第七十六条规定，机动车与非机动车之间发生交通事故，非机动车没有过错的，由机动车一方承担赔偿责任；有证据证明非机动车驾驶人有过错的，根据过错程度适当减轻机动车一方的赔偿责任。一般而言，由于机动车行驶速度快、危险程度高，机动车一方在道路通行中应当负有较高注意义务。本案中，王某驾驶非机动车在机动车道内逆行，是造成事故的主要原因，其对自身的损害存在较大过错，应当依法减轻机动车一方的赔偿责任。同时，考虑到事发时路况、视野良好，李某如充分注意，一定程度上也能够避免发生严重事故。李某疏于观察，存在过错。最终判决：李某对超出交强险赔偿部分的损失承担40%的赔偿责任，该部分赔偿责任由某保险公司承担。",
+          "quote_type": "verbatim_excerpt"
+        }
+      ]
+    },
+    {
+      "document_id": "CN-RULE-JUDICIAL-APPRAISAL-2016",
+      "title": "司法鉴定程序通则",
+      "document_type": "department_rule",
+      "issuer": "司法部",
+      "jurisdiction": "中华人民共和国",
+      "version": "司法部令第132号",
+      "promulgation_date": "2016-03-02",
+      "effective_date": "2016-05-01",
+      "expiry_date": null,
+      "status": "effective",
+      "source_url": "https://www.moj.gov.cn/policyManager/attach/downloadFile?realfilename=021647d7281f46d6a4d3f687bdbce112-2021-12-28.pdf",
+      "expected_title": "司法鉴定程序通则",
+      "sections": [
+        {
+          "article_no": "第三十条",
+          "paragraph_no": null,
+          "item_no": null,
+          "page_or_location": "第四章 司法鉴定的实施",
+          "text": "有下列情形之一的，司法鉴定机构可以根据委托人的要求进行补充鉴定：（一）原委托鉴定事项有遗漏的；（二）委托人就原委托鉴定事项提供新的鉴定材料的；（三）其他需要补充鉴定的情形。补充鉴定是原委托鉴定的组成部分，应当由原司法鉴定人进行。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第三十一条",
+          "paragraph_no": null,
+          "item_no": null,
+          "page_or_location": "第四章 司法鉴定的实施",
+          "text": "有下列情形之一的，司法鉴定机构可以接受办案机关委托进行重新鉴定：（一）原司法鉴定人不具有从事委托鉴定事项执业资格的；（二）原司法鉴定机构超出登记的业务范围组织鉴定的；（三）原司法鉴定人应当回避没有回避的；（四）办案机关认为需要重新鉴定的；（五）法律规定的其他情形。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第三十二条",
+          "paragraph_no": "第一款",
+          "item_no": null,
+          "page_or_location": "第四章 司法鉴定的实施",
+          "text": "重新鉴定应当委托原司法鉴定机构以外的其他司法鉴定机构进行；因特殊原因，委托人也可以委托原司法鉴定机构进行，但原司法鉴定机构应当指定原司法鉴定人以外的其他符合条件的司法鉴定人进行。",
+          "quote_type": "verbatim_excerpt"
+        }
+      ]
+    },
+    {
+      "document_id": "CN-JI-CIVIL-EVIDENCE-2019",
+      "title": "最高人民法院关于民事诉讼证据的若干规定",
+      "document_type": "judicial_interpretation",
+      "issuer": "最高人民法院",
+      "jurisdiction": "中华人民共和国",
+      "version": "2019年修正",
+      "promulgation_date": "2019-12-25",
+      "effective_date": "2020-05-01",
+      "expiry_date": null,
+      "status": "effective",
+      "source_url": "https://www.court.gov.cn/zixun/xiangqing/212721.html",
+      "expected_title": "最高人民法院关于民事诉讼证据的若干规定",
+      "sections": [
+        {
+          "article_no": "第三十条",
+          "paragraph_no": "第一款",
+          "item_no": null,
+          "page_or_location": "鉴定",
+          "text": "人民法院在审理案件过程中认为待证事实需要通过鉴定意见证明的，应当向当事人释明，并指定提出鉴定申请的期间。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第三十一条",
+          "paragraph_no": "第一款",
+          "item_no": null,
+          "page_or_location": "鉴定",
+          "text": "当事人申请鉴定，应当在人民法院指定期间内提出，并预交鉴定费用。逾期不提出申请或者不预交鉴定费用的，视为放弃申请。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第三十二条",
+          "paragraph_no": "第一款",
+          "item_no": null,
+          "page_or_location": "鉴定",
+          "text": "人民法院准许鉴定申请的，应当组织双方当事人协商确定具备相应资格的鉴定人。当事人协商不成的，由人民法院指定。",
+          "quote_type": "verbatim_excerpt"
+        },
+        {
+          "article_no": "第三十七条",
+          "paragraph_no": null,
+          "item_no": null,
+          "page_or_location": "鉴定",
+          "text": "人民法院收到鉴定书后，应当及时将副本送交当事人。当事人对鉴定书的内容有异议的，应当在人民法院指定期间内以书面方式提出。对于当事人的异议，人民法院应当要求鉴定人作出解释、说明或者补充。人民法院认为有必要的，可以要求鉴定人对当事人未提出异议的内容进行解释、说明或者补充。",
           "quote_type": "verbatim_excerpt"
         }
       ]

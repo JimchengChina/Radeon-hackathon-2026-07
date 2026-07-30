@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.demo.golden_case import seed_golden_case
-from app.rag.corpus import load_manifest
+from app.rag.corpus import LegalCorpusStore, load_manifest
 from app.rag.embeddings import HashEmbeddingProvider
 from app.rag.index import LegalVectorIndex
 from app.services.case_service import CaseService
@@ -29,16 +29,16 @@ class UIRuntime:
 def build_ui_runtime(root: Path, *, run: bool = True) -> UIRuntime:
     cases = CaseService(root / "cases")
     case_id = seed_golden_case(cases.workspace)
-    _, chunks = load_manifest("data/laws/source_manifest.json")
-    index = LegalVectorIndex(
-        root / "qdrant", HashEmbeddingProvider(dimension=384)
-    )
+    documents, chunks = load_manifest("data/laws/source_manifest.json")
+    legal_corpus_path = root / "legal.sqlite3"
+    LegalCorpusStore(legal_corpus_path).replace(documents, chunks)
+    index = LegalVectorIndex(root / "qdrant", HashEmbeddingProvider(dimension=384))
     index.rebuild(chunks)
     index.close()
     workflows = WorkflowService(
         cases,
         checkpoint_path=root / "checkpoints.sqlite3",
-        legal_corpus_path="data/laws/legal_corpus.sqlite3",
+        legal_corpus_path=legal_corpus_path,
         qdrant_path=root / "qdrant",
     )
     updates = list(workflows.run_incremental(case_id)) if run else []

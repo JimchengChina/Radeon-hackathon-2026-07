@@ -58,5 +58,20 @@
     "id": "RAG-12",
     "question": "交通事故认定书在民事诉讼中是不是不可推翻的最终结论？",
     "expected": [{"document_id": "CN-JI-TRAFFIC-DAMAGE-I-2020", "article_no": "第二十四条"}]
+  },
+  {
+    "id": "RAG-13",
+    "question": "交通事故处理阶段由谁委托车辆检验鉴定？",
+    "expected": [{"document_id": "CN-RULE-ACCIDENT-PROCEDURE-2017", "article_no": "第四十九条"}]
+  },
+  {
+    "id": "RAG-14",
+    "question": "原司法鉴定事项有遗漏或者取得新材料时能否补充鉴定？",
+    "expected": [{"document_id": "CN-RULE-JUDICIAL-APPRAISAL-2016", "article_no": "第三十条"}]
+  },
+  {
+    "id": "RAG-15",
+    "question": "民事诉讼中当事人应在什么期间提出鉴定申请？",
+    "expected": [{"document_id": "CN-JI-CIVIL-EVIDENCE-2019", "article_no": "第三十一条"}]
   }
 ]

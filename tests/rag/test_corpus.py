@@ -20,9 +20,7 @@ def test_manifest_has_versioned_authoritative_documents_and_unique_chunks():
     assert all(str(item.source_url).startswith("https://") for item in documents)
     assert all(item.version and item.effective_date for item in chunks)
     assert all(item.page_or_location and item.text for item in chunks)
-    assert all(
-        item.quote_type is LegalQuoteType.VERBATIM_EXCERPT for item in chunks
-    )
+    assert all(item.quote_type is LegalQuoteType.VERBATIM_EXCERPT for item in chunks)
     assert all(str(item.text_source_url).startswith("https://") for item in chunks)
     assert all(item.article_no != "标准状态" for item in chunks)
 
@@ -30,36 +28,25 @@ def test_manifest_has_versioned_authoritative_documents_and_unique_chunks():
 def test_known_legal_quotes_are_verbatim_and_not_summaries():
     _, chunks = load_manifest("data/laws/source_manifest.json")
     by_location = {
-        (item.document_id, item.article_no, item.item_no): item.text
-        for item in chunks
+        (item.document_id, item.article_no, item.item_no): item.text for item in chunks
     }
-    assert by_location[
-        ("CN-LAW-RTSA-2021", "第七十六条", None)
-    ].endswith(
+    assert by_location[("CN-LAW-RTSA-2021", "第七十六条", None)].endswith(
         "按照下列规定承担赔偿责任："
     )
-    procedure_74 = by_location[
-        ("CN-RULE-ACCIDENT-PROCEDURE-2017", "第七十四条", None)
-    ]
+    procedure_74 = by_location[("CN-RULE-ACCIDENT-PROCEDURE-2017", "第七十四条", None)]
     assert "对下列内容进行审查" in procedure_74
     assert "（一）道路交通事故认定的事实是否清楚" in procedure_74
     assert "复核原则上采取书面审查的形式" in procedure_74
     assert "办理复核案件的交通警察不得少于二人" in procedure_74
-    assert "在相应范围内依法承担责任" not in " ".join(
-        item.text for item in chunks
-    )
+    assert "在相应范围内依法承担责任" not in " ".join(item.text for item in chunks)
 
 
 def test_manually_reviewed_quote_fingerprints_match_manifest():
     _, chunks = load_manifest("data/laws/source_manifest.json")
     entries = json.loads(
-        open(
-            "data/laws/manual_quote_verification.json", encoding="utf-8"
-        ).read()
+        open("data/laws/manual_quote_verification.json", encoding="utf-8").read()
     )["entries"]
-    by_location = {
-        (item.document_id, item.article_no): item for item in chunks
-    }
+    by_location = {(item.document_id, item.article_no): item for item in chunks}
     for entry in entries:
         chunk = by_location[(entry["document_id"], entry["article_no"])]
         digest = hashlib.sha256(compact(chunk.text).encode("utf-8")).hexdigest()
@@ -67,7 +54,7 @@ def test_manually_reviewed_quote_fingerprints_match_manifest():
         assert str(chunk.text_source_url) == entry["text_source_url"]
 
 
-def test_reviewed_corpus_integrity_lock_matches_all_48_quotes():
+def test_reviewed_corpus_integrity_lock_matches_all_59_quotes():
     manifest = json.loads(
         open("data/laws/source_manifest.json", encoding="utf-8").read()
     )
@@ -78,9 +65,7 @@ def test_reviewed_corpus_integrity_lock_matches_all_48_quotes():
         {
             "document_id": document["document_id"],
             "version": document["version"],
-            "text_source_url": document.get(
-                "text_source_url", document["source_url"]
-            ),
+            "text_source_url": document.get("text_source_url", document["source_url"]),
             "sections": document["sections"],
         }
         for document in manifest["documents"]
@@ -91,16 +76,15 @@ def test_reviewed_corpus_integrity_lock_matches_all_48_quotes():
         sort_keys=True,
         separators=(",", ":"),
     ).encode("utf-8")
-    assert len(manifest["documents"]) == integrity["document_count"] == 13
+    assert len(manifest["documents"]) == integrity["document_count"] == 15
     assert (
         sum(len(item["sections"]) for item in manifest["documents"])
         == integrity["quote_count"]
         == integrity["official_quote_audit_passed"]
-        == 48
+        == 59
     )
     assert (
-        hashlib.sha256(serialized).hexdigest()
-        == integrity["canonical_corpus_sha256"]
+        hashlib.sha256(serialized).hexdigest() == integrity["canonical_corpus_sha256"]
     )
 
 

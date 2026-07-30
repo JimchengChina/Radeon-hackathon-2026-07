@@ -22,9 +22,7 @@ class _VisibleTextParser(HTMLParser):
         self.parts: list[str] = []
         self._hidden_depth = 0
 
-    def handle_starttag(
-        self, tag: str, attrs: list[tuple[str, str | None]]
-    ) -> None:
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"script", "style", "noscript"}:
             self._hidden_depth += 1
 
@@ -61,8 +59,7 @@ def extract_pdf(path: Path) -> str:
             import pdfplumber
         except ImportError as exc:
             raise RuntimeError(
-                "PDF quote audit requires the evidence extra (PyMuPDF) "
-                "or pdfplumber."
+                "PDF quote audit requires the evidence extra (PyMuPDF) or pdfplumber."
             ) from exc
         with pdfplumber.open(path) as pdf:
             return "\n".join(page.extract_text() or "" for page in pdf.pages)
@@ -132,33 +129,59 @@ def audit(
             official_text = compact(extract_snapshot(snapshot))
         except Exception as exc:
             for section in document["sections"]:
+                manual_entry = manual_entries.get((document_id, section["article_no"]))
+                snapshot_hash = (
+                    source.get("sha256")
+                    or hashlib.sha256(snapshot.read_bytes()).hexdigest()
+                )
+                manual_match = False
+                if manual_entry is not None:
+                    quote_hash = hashlib.sha256(
+                        compact(section["text"]).encode("utf-8")
+                    ).hexdigest()
+                    expected_snapshot_hash = manual_entry.get("source_snapshot_sha256")
+                    manual_match = (
+                        quote_hash == manual_entry["quote_compact_sha256"]
+                        and expected_snapshot_hash == snapshot_hash
+                    )
                 results.append(
                     {
                         "document_id": document_id,
                         "article_no": section["article_no"],
-                        "verified": False,
-                        "error": f"{type(exc).__name__}: {exc}",
+                        "paragraph_no": section.get("paragraph_no"),
+                        "item_no": section.get("item_no"),
+                        "quote_type": section.get("quote_type"),
+                        "text_source_url": document.get(
+                            "text_source_url", document["source_url"]
+                        ),
+                        "snapshot": str(snapshot),
+                        "snapshot_sha256": snapshot_hash,
+                        "live_source_verified": not bool(
+                            source.get("cached_official_snapshot")
+                        ),
+                        "verification_method": (
+                            manual_entry["verification_method"]
+                            if manual_match and manual_entry is not None
+                            else "failed"
+                        ),
+                        "verified": manual_match,
+                        "error": (
+                            None if manual_match else f"{type(exc).__name__}: {exc}"
+                        ),
                     }
                 )
             continue
         for section in document["sections"]:
             quote = compact(section["text"])
             direct_match = quote in official_text
-            manual_entry = manual_entries.get(
-                (document_id, section["article_no"])
-            )
+            manual_entry = manual_entries.get((document_id, section["article_no"]))
             manual_match = False
             if manual_entry is not None:
                 quote_hash = hashlib.sha256(quote.encode("utf-8")).hexdigest()
-                expected_snapshot_hash = manual_entry.get(
-                    "source_snapshot_sha256"
-                )
-                manual_match = (
-                    quote_hash == manual_entry["quote_compact_sha256"]
-                    and (
-                        expected_snapshot_hash is None
-                        or expected_snapshot_hash == source.get("sha256")
-                    )
+                expected_snapshot_hash = manual_entry.get("source_snapshot_sha256")
+                manual_match = quote_hash == manual_entry["quote_compact_sha256"] and (
+                    expected_snapshot_hash is None
+                    or expected_snapshot_hash == source.get("sha256")
                 )
             results.append(
                 {
@@ -225,9 +248,7 @@ def main() -> int:
         default=Path("data/laws/manual_quote_verification.json"),
     )
     args = parser.parse_args()
-    report = audit(
-        args.manifest, args.verification, args.manual_verification
-    )
+    report = audit(args.manifest, args.verification, args.manual_verification)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",

@@ -47,11 +47,7 @@ class RightsTaskPlanner:
             None,
         )
         appraisal_deadline = next(
-            (
-                item
-                for item in deadlines
-                if item.matter_type == "appraisal_objection"
-            ),
+            (item for item in deadlines if item.matter_type == "appraisal_objection"),
             None,
         )
         if review_deadline:
@@ -94,7 +90,7 @@ class RightsTaskPlanner:
             tasks.append(
                 self._task(
                     task_type="appraisal_objection_or_reappraisal",
-                    title="核验鉴定意见并准备异议或重新鉴定申请",
+                    title="三日内提交《重新检验、鉴定申请书》",
                     objective="在法定期限内核验鉴定资质、依据、检材和分析过程。",
                     priority=_deadline_priority(appraisal_deadline),
                     due_at=appraisal_deadline.due_at,
@@ -104,13 +100,16 @@ class RightsTaskPlanner:
                     evidence_ids=valid_evidence_ids,
                     law_ids=[
                         *law_ids,
-                        *[item.source_id for item in appraisal_deadline.legal_citations],
+                        *[
+                            item.source_id
+                            for item in appraisal_deadline.legal_citations
+                        ],
                     ],
                     prerequisites=["人工确认鉴定意见送达日期", "取得完整鉴定意见"],
                     actions=[
                         "核对鉴定机构与鉴定人资质",
                         "核对检材来源、技术依据和分析过程",
-                        "必要时依法准备重新检验或鉴定书面申请",
+                        "向原办案交管部门提交书面申请并请求另行委托鉴定机构",
                     ],
                     responsible_role="legal_reviewer",
                 )
@@ -175,16 +174,23 @@ class RightsTaskPlanner:
                     evidence_ids=valid_evidence_ids,
                     law_ids=law_ids,
                     prerequisites=["准备案件摘要和证据目录"],
-                    actions=["记录沟通日期与要点", "仅陈述已核验事实", "确认下一步材料"],
+                    actions=[
+                        "记录沟通日期与要点",
+                        "仅陈述已核验事实",
+                        "确认下一步材料",
+                    ],
                     responsible_role="claim_handler",
                 ),
             ]
         )
 
-        if any(
-            keyword in gaps
-            for keyword in ("监控", "信号", "轨迹", "碰撞点", "刹车", "现场")
-        ) or conflicts:
+        if (
+            any(
+                keyword in gaps
+                for keyword in ("监控", "信号", "轨迹", "碰撞点", "刹车", "现场")
+            )
+            or conflicts
+        ):
             tasks.append(
                 self._task(
                     task_type="collect_scene_and_cctv",
@@ -214,11 +220,25 @@ class RightsTaskPlanner:
             and vehicle_result.classification.value
             in {"suspected_motor_vehicle", "insufficient_evidence"}
         ):
+            has_appraisal = bool(
+                vehicle_result
+                and any(
+                    factor.fact_ids or factor.evidence_ids
+                    for factor in vehicle_result.appraisal_factors
+                )
+            )
             tasks.append(
                 self._task(
                     task_type="verify_vehicle_nature",
-                    title="核验车辆登记、号牌、合格证、CCC及属性鉴定",
-                    objective="把技术标准符合性与法律属性认定分开核验。",
+                    title=(
+                        "向办案交警提交《重新检验、鉴定申请书》"
+                        if has_appraisal
+                        else "向办案交警提交《车辆属性检验、鉴定申请书》"
+                    ),
+                    objective=(
+                        "把车辆参数、实车改装、产品一致性与法律属性认定分开核验，"
+                        "并由办案交管部门依法审查和委托。"
+                    ),
                     priority=TaskPriority.HIGH,
                     due_at=appraisal_deadline.due_at if appraisal_deadline else None,
                     blocking=True,
@@ -227,10 +247,18 @@ class RightsTaskPlanner:
                     law_ids=law_ids,
                     prerequisites=["取得车辆识别信息和实车照片"],
                     actions=[
-                        "核对登记与号牌类型",
-                        "核对合格证、CCC和实车参数",
-                        "核对是否改装或解除限速",
-                        "必要时依法申请车辆属性鉴定或重新鉴定",
+                        (
+                            "确认原鉴定意见送达日期并核对三日申请期限"
+                            if has_appraisal
+                            else "确认办案单位、事故编号和拟申请的鉴定事项"
+                        ),
+                        "列明最高设计车速、解除限速、整车质量、电机功率和电池电压",
+                        "列明脚踏能力、实车与合格证/CCC一致性及改装情况",
+                        (
+                            "请求原办案单位另行委托鉴定机构"
+                            if has_appraisal
+                            else "请求办案交管部门依法审查并委托鉴定"
+                        ),
                     ],
                     responsible_role="vehicle_nature_reviewer",
                 )
@@ -271,13 +299,17 @@ class RightsTaskPlanner:
         actions: list[str],
         responsible_role: str,
     ) -> RightsTask:
-        digest = hashlib.sha256(
-            json.dumps(
-                [task_type, title, sorted(fact_ids), sorted(evidence_ids)],
-                ensure_ascii=False,
-                sort_keys=True,
-            ).encode("utf-8")
-        ).hexdigest()[:16].upper()
+        digest = (
+            hashlib.sha256(
+                json.dumps(
+                    [task_type, title, sorted(fact_ids), sorted(evidence_ids)],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ).encode("utf-8")
+            )
+            .hexdigest()[:16]
+            .upper()
+        )
         return RightsTask(
             task_id=f"TASK-{digest}",
             task_type=task_type,

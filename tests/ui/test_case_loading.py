@@ -22,9 +22,13 @@ def test_load_case_populates_metadata_fields(golden_ui_runtime):
     assert loaded[5] == "insured_driver"
     assert loaded[6] == "2026-07-28"
     assert "分析完成" in loaded[7]
-    assert "准备道路交通事故认定复核材料" in loaded[8]
-    assert loaded[9]
-    assert loaded[11]
+    assert "现在要做什么" in loaded[8]
+    assert "车辆属性专项行动" in loaded[9]
+    assert loaded[10]
+    assert loaded[12]
+    assert "保险协作摘要" in loaded[13]
+    assert loaded[14]
+    assert "文书审核" in loaded[16]
     assert loaded[-1] == "当前事故已恢复。"
 
 
