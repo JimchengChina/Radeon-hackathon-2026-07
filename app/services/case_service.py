@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -279,7 +280,7 @@ class CaseService:
         for case_id in self.case_ids():
             try:
                 result.append(self.summary(case_id))
-            except (KeyError, ValueError):
+            except (KeyError, ValueError, OSError, sqlite3.Error):
                 continue
         return sorted(
             result, key=lambda item: item.metadata.updated_at, reverse=True

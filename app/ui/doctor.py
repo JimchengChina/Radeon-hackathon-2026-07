@@ -9,6 +9,7 @@ import os
 import socket
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 from app.demo.golden_case import GOLDEN_CASE_ID, seed_golden_case
@@ -230,7 +231,7 @@ def _sqlite_check(path: Path, name: str) -> DoctorCheck:
             blocking=True,
         )
     try:
-        with sqlite3.connect(path) as connection:
+        with closing(sqlite3.connect(path)) as connection:
             integrity = connection.execute("PRAGMA quick_check").fetchone()[0]
             tables = connection.execute(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"

@@ -94,7 +94,7 @@ class CaseMemoryStore:
                 (self.case_id,),
             ).fetchone()
             return int(row["version"]) + 1
-        with self.connect() as connection:
+        with self.transaction() as connection:
             return self.next_version(connection)
 
     def append_event(
@@ -235,7 +235,7 @@ class CaseMemoryStore:
 
     def latest_capsule(self) -> CaseCapsule | None:
         self.initialize()
-        with self.connect() as db:
+        with self.transaction() as db:
             row = db.execute(
                 """
                 SELECT capsule_json FROM case_capsules
@@ -276,7 +276,7 @@ class CaseMemoryStore:
 
     def list_events(self) -> list[MemoryEvent]:
         self.initialize()
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(
                 "SELECT * FROM memory_events WHERE case_id = ? ORDER BY version",
                 (self.case_id,),
@@ -296,7 +296,7 @@ class CaseMemoryStore:
 
     def fact_status(self, fact_id: str) -> MemoryFactStatus:
         self.initialize()
-        with self.connect() as db:
+        with self.transaction() as db:
             row = db.execute(
                 "SELECT status FROM memory_fact_state "
                 "WHERE case_id = ? AND fact_id = ?",

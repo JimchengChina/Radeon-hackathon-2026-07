@@ -539,6 +539,21 @@ SQLite checkpoint；“仅重试失败节点”从失败前 checkpoint 恢复，
 `docs/demo_script.md`，逐项验收与实测见
 `docs/ui_e2e_execution_report.md`。
 
+### UI 载入与刷新故障排查
+
+选择或载入 `CASE-GOLDEN-DEMO` 后，事故时间、地点、管辖地区、当事人角色
+和送达日期会自动回填。若浏览器仍显示旧版 `Error`，先在启动 UI 的终端按
+`Ctrl+C`，再重新运行：
+
+```bash
+DEMO_MODE=mock bash scripts/run_demo.sh
+```
+
+2026-07-30 已修复反复列出/刷新案件时 SQLite 只结束事务、未显式关闭连接
+导致的 `[Errno 24] Too many open files`。证据库、案件记忆、法律语料库和
+doctor 自检现均显式关闭连接；合成案件载入也改为单次串行加载，避免同一
+按钮触发重复回调。
+
 ## 安装与测试
 
 Radeon Cloud 以 `config/radeon-validated-versions.txt` 为基础环境指纹。

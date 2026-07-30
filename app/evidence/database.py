@@ -200,7 +200,7 @@ class EvidenceStore:
         return source
 
     def list_sources(self, case_id: str) -> list[SourceFile]:
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(
                 "SELECT * FROM source_files WHERE case_id = ? ORDER BY created_at, source_id",
                 (case_id,),
@@ -208,7 +208,7 @@ class EvidenceStore:
         return [self._source_from_row(row) for row in rows]
 
     def get_source(self, source_id: str) -> SourceFile:
-        with self.connect() as db:
+        with self.transaction() as db:
             row = db.execute(
                 "SELECT * FROM source_files WHERE source_id = ?", (source_id,)
             ).fetchone()
@@ -305,7 +305,7 @@ class EvidenceStore:
             query += " AND source_id = ?"
             parameters.append(source_id)
         query += " ORDER BY source_id, node_id"
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(query, parameters).fetchall()
         result = []
         for row in rows:
@@ -347,7 +347,7 @@ class EvidenceStore:
             )
 
     def list_facts(self, case_id: str) -> list[dict[str, Any]]:
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(
                 "SELECT * FROM facts WHERE case_id = ? ORDER BY created_at, fact_id",
                 (case_id,),
@@ -465,7 +465,7 @@ class EvidenceStore:
             )
 
     def list_audit_events(self, case_id: str) -> list[dict[str, Any]]:
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(
                 """
                 SELECT id, case_id, event_type, actor, payload_json, created_at
@@ -486,7 +486,7 @@ class EvidenceStore:
         ]
 
     def export_case(self, case_id: str) -> dict[str, Any]:
-        with self.connect() as db:
+        with self.transaction() as db:
             case = db.execute(
                 "SELECT * FROM cases WHERE case_id = ?", (case_id,)
             ).fetchone()

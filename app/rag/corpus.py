@@ -6,9 +6,10 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
 from app.schemas.legal import LegalChunk, LegalDocument, LegalStatus
 
@@ -151,8 +152,17 @@ class LegalCorpusStore:
         db.execute("PRAGMA synchronous=FULL")
         return db
 
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        db = self.connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
     def initialize(self) -> None:
-        with self.connect() as db:
+        with self.transaction() as db:
             db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS corpus_meta (
@@ -192,7 +202,7 @@ class LegalCorpusStore:
         self.initialize()
         document_list = list(documents)
         chunk_list = list(chunks)
-        with self.connect() as db:
+        with self.transaction() as db:
             db.execute("DELETE FROM legal_chunks")
             db.execute("DELETE FROM legal_documents")
             db.executemany(
@@ -241,7 +251,7 @@ class LegalCorpusStore:
         document_types: set[str] | None = None,
     ) -> list[LegalChunk]:
         self.initialize()
-        with self.connect() as db:
+        with self.transaction() as db:
             rows = db.execute(
                 "SELECT payload_json FROM legal_chunks ORDER BY source_id"
             ).fetchall()
@@ -264,7 +274,7 @@ class LegalCorpusStore:
 
     def counts(self) -> dict[str, int]:
         self.initialize()
-        with self.connect() as db:
+        with self.transaction() as db:
             documents = db.execute(
                 "SELECT COUNT(*) AS count FROM legal_documents"
             ).fetchone()["count"]
@@ -274,7 +284,7 @@ class LegalCorpusStore:
         return {"documents": int(documents), "chunks": int(chunks)}
 
     def get_chunk(self, source_id: str) -> LegalChunk:
-        with self.connect() as db:
+        with self.transaction() as db:
             row = db.execute(
                 "SELECT payload_json FROM legal_chunks WHERE source_id = ?",
                 (source_id,),

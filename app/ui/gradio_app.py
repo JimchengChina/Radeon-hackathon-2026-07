@@ -154,6 +154,7 @@ class GradioController:
         if not case_id:
             raise ValueError("请选择案件。")
         case = self.cases.export_case(case_id)
+        metadata = self.cases.metadata(case_id)
         latest = self.cases.latest_thread(case_id) or {}
         thread_id = str(latest.get("thread_id") or "")
         state: dict[str, Any] = {}
@@ -178,6 +179,19 @@ class GradioController:
         return (
             case_id,
             thread_id,
+            (
+                metadata.accident_time.isoformat()
+                if metadata.accident_time is not None
+                else ""
+            ),
+            metadata.location,
+            metadata.jurisdiction,
+            metadata.party_role.value,
+            (
+                metadata.manual_delivery_date.isoformat()
+                if metadata.manual_delivery_date is not None
+                else ""
+            ),
             self._source_rows(case_id),
             progress_rows(state),
             overview,
@@ -695,6 +709,11 @@ def build_app(
         load_outputs = [
             case_id_state,
             thread_id_state,
+            accident_time,
+            location,
+            jurisdiction,
+            party_role,
+            delivery_date,
             source_table,
             progress_table,
             progress_overview_json,
@@ -718,7 +737,7 @@ def build_app(
                 [selected_case, mode],
                 load_outputs,
             )
-        selected_case.change(
+        selected_case.input(
             controller.load_case,
             [selected_case, mode],
             load_outputs,
@@ -749,7 +768,7 @@ def build_app(
             case_create_inputs,
             case_create_outputs,
         )
-        load_fixture.click(
+        load_fixture_event = load_fixture.click(
             controller.seed_fixture,
             [fixture],
             [
@@ -759,6 +778,11 @@ def build_app(
                 selected_case,
                 notice,
             ],
+        )
+        load_fixture_event.then(
+            controller.load_case,
+            [case_id_state, mode],
+            load_outputs,
         )
         add_files.click(
             controller.add_files,
