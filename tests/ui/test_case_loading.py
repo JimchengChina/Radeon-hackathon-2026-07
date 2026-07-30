@@ -49,6 +49,55 @@ def test_repeated_case_listing_does_not_leak_file_descriptors(tmp_path):
     assert after <= before + 4
 
 
+def test_collaboration_material_click_without_file_is_a_safe_noop(
+    golden_ui_runtime,
+):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+
+    owner_rows, insurer_rows, source_rows, notice = controller.add_collaboration_files(
+        golden_ui_runtime.case_id,
+        None,
+        "other",
+        "保险公司补充",
+    )
+
+    assert owner_rows
+    assert owner_rows == insurer_rows
+    assert source_rows
+    assert "现有事故材料保持不变" in notice
+
+
+def test_insurer_can_add_material_through_shared_case_service(
+    golden_ui_runtime,
+    tmp_path,
+):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+    supplement = tmp_path / "保险公司补充材料.pdf"
+    supplement.write_bytes(b"%PDF-1.4\n% synthetic insurer supplement\n%%EOF\n")
+
+    owner_rows, insurer_rows, source_rows, notice = controller.add_collaboration_files(
+        golden_ui_runtime.case_id,
+        [str(supplement)],
+        "insurance_policy",
+        "保险公司补充",
+    )
+
+    assert owner_rows == insurer_rows
+    assert any(
+        row[0] == supplement.name and row[2] == "保险公司补充" for row in owner_rows
+    )
+    assert any(row[1] == supplement.name for row in source_rows)
+    assert "已接收 1 份保险公司补充材料" in notice
+
+
 def _open_file_descriptor_count() -> int:
     descriptor_root = Path("/proc/self/fd")
     if not descriptor_root.exists():

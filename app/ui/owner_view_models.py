@@ -76,6 +76,29 @@ MATERIAL_ROLE_LABELS = {
     "other": "其他材料",
 }
 
+EXTERNAL_FACT_EXCLUSIONS = (
+    "主要责任",
+    "次要责任",
+    "同等责任",
+    "全部责任",
+    "责任比例",
+    "赔偿比例",
+    "支持度",
+    "主责",
+    "次责",
+    "全责",
+    "无责",
+)
+
+REVIEW_FIELD_LABELS = {
+    "applicant.name": "车主姓名",
+    "applicant.identity_or_role": "车主身份或与事故的关系",
+    "challenged_document.document_number": "被复核事故认定书的编号",
+    "challenged_document.delivery_date": "事故认定书的实际送达日期",
+    "facts": "能够回溯到原始材料的事实陈述",
+    "legal_basis": "经核验的复核程序依据",
+}
+
 
 def owner_overview_html(case: dict[str, Any], state: dict[str, Any]) -> str:
     metadata = case.get("metadata", {})
@@ -196,11 +219,12 @@ def owner_appraisal_guidance_html(state: dict[str, Any]) -> str:
         title = "优先准备：《重新检验、鉴定申请书》"
         route = (
             "提交给原办案交管部门。先确认鉴定意见的实际送达日期；"
-            "有异议时原则上应在送达之日起三日内提出书面申请。"
+            "有异议时应在送达之日起三个工作日内提出书面申请。"
         )
         legal = (
-            "《道路交通事故处理程序规定》第五十六条、第五十七条："
-            "重新鉴定由原办案单位重新委托，并应另行委托鉴定机构。"
+            "《道路交通事故处理程序规定》第五十六条、第五十七条及"
+            "第一百一十二条：当事人应在送达之日起三个工作日内提出书面申请，"
+            "获批后由原办案单位另行委托鉴定机构。"
         )
         supplement = (
             "如只是原委托事项遗漏，或后来取得新的合格证、CCC、实车检测材料，"
@@ -231,6 +255,16 @@ def owner_appraisal_guidance_html(state: dict[str, Any]) -> str:
       <ul>{parameter_items}</ul>
       <p class="legal-basis">{escape(legal)}</p>
       <p class="supplement-note">{escape(supplement)}</p>
+      <h3>从分析直接进入行动</h3>
+      <ol>
+        <li>把事故经过、现有原始材料和仍需鉴定的技术事项分别列清，不在申请书中写责任预测。</li>
+        <li>当面提交两份，争取在留存件上取得收件日期、签名或盖章。</li>
+        <li>同日或及时以中国邮政 EMS 寄送同一版本，运单写清文件名称、份数和页数。</li>
+        <li>保存完整副本、封装照片、运单、付款凭证、物流轨迹及签收、拒收或退回记录。</li>
+        <li>寄达后及时向承办部门核对是否入卷、委托事项是否完整，并记录答复。</li>
+      </ol>
+      <p class="supplement-note">当面 + EMS 是为了形成收件证据链的稳妥建议，
+      不是申请成立必须同时完成的法定条件；属地已有线上入口时也应保存系统回执。</p>
     </section>
     """
 
@@ -321,58 +355,51 @@ def owner_communication_script(
     target: str,
     procedure_stage: str = "已收到鉴定意见并有异议",
 ) -> str:
-    hypothesis, probability = _top_hypothesis(state)
     vehicle = state.get("vehicle_nature_result") or state.get(
         "vehicle_classification", {}
     )
-    vehicle_label = VEHICLE_LABELS.get(
-        str(vehicle.get("classification") or "unknown"),
-        "车辆属性仍需进一步核验",
+    facts = _external_case_facts(state)
+    fact_summary = _numbered_lines(
+        facts,
+        fallback="现有材料尚不足以形成可对外陈述的事故经过，请先补充原始证据。",
     )
-    probability_text = (
-        f"（当前材料支持度约 {probability * 100:.1f}%）"
-        if probability is not None
-        else ""
-    )
-    missing = vehicle.get("missing_evidence", [])
-    missing_text = ""
-    if missing:
-        first = missing[0]
-        if isinstance(first, dict):
-            missing_text = str(first.get("reason") or first.get("category") or "")
-        else:
-            missing_text = str(first)
-    common = (
-        f"当前材料分析倾向于“{hypothesis or '责任仍需进一步核验'}”"
-        f"{probability_text}；两轮车辆方面，{vehicle_label}。"
-    )
+    appraisal_gaps = _appraisal_gaps(vehicle)
     if target == "交管部门":
         return _traffic_management_application(
             procedure_stage=procedure_stage,
-            case_summary=common,
-            missing_text=missing_text,
+            fact_summary=fact_summary,
+            appraisal_gaps=appraisal_gaps,
         )
     if target == "事故相对方":
         return (
-            "关于本次交通事故责任沟通：\n\n"
-            f"{common}\n\n"
-            "我方建议先共同核对行车记录仪原文件、现场图、信号或让行关系，"
-            "并等待两轮车辆属性的正式检验、鉴定材料。对于尚未核验的车辆参数"
-            "和责任比例，我方暂不作确认。请将您方主张及其对应证据以书面或"
-            "可留存方式提供，便于双方和保险理赔人员逐项核对。\n\n"
+            "关于本次交通事故事实与材料的沟通：\n\n"
+            f"目前可回溯到案件材料的事项如下：\n{fact_summary}\n\n"
+            "请共同核对行车记录仪原文件、现场图、道路信号、碰撞位置和车辆"
+            "登记/技术材料。请将您方陈述及对应原始材料以书面或其他可留存"
+            "方式提供，便于交管部门和双方逐项核验。\n\n"
+            "本沟通只用于核对事实和证据，不包含事故责任或赔偿分配结论。\n\n"
             "本内容是沟通草稿，请核对事实后由车主本人发送。"
         )
     document_name = _appraisal_document_name(procedure_stage)
+    gap_lines = _numbered_lines(
+        appraisal_gaps,
+        fallback="请先核对现有鉴定委托、完整鉴定意见及车辆原始材料。",
+    )
     return (
         "请保险理赔员协助办理以下事项：\n\n"
-        f"1. 当前责任分析：{common}\n"
-        f"2. 协助车主准备{document_name}，核对收件单位、鉴定意见送达日期"
+        f"一、已核验的事故经过与材料\n{fact_summary}\n\n"
+        f"二、协助车主准备{document_name}，核对收件单位、鉴定意见送达日期"
         "和适用期限；\n"
-        "3. 整理需鉴定的具体参数：最高设计车速/解除限速、整车质量、"
+        "三、整理需补充核验的事项：\n"
+        f"{gap_lines}\n\n"
+        "四、建议鉴定事项应覆盖：最高设计车速/解除限速、整车质量、"
         "电机功率、电池电压、脚踏能力、实车与合格证及CCC一致性、改装情况；\n"
-        "4. 协助调取登记/号牌、完整鉴定意见、鉴定机构和鉴定人资质、"
+        "五、协助调取登记/号牌、完整鉴定意见、鉴定机构和鉴定人资质、"
         "委托事项及检材清单；\n"
-        "5. 将本次补件要求、责任意见和下一截止时间写入案件记录。\n\n"
+        "六、协助车主采用当面提交与 EMS 邮寄留痕，保存收件凭证、"
+        "文件清单、运单和物流轨迹；\n"
+        "七、将补件要求、收件情况和下一截止时间写入案件记录。\n\n"
+        "本协作内容只核对事实、证据和程序，不写入事故责任预测。\n\n"
         "请仅协助准备和核对，不代替车主自动对外提交。"
     )
 
@@ -427,14 +454,16 @@ def insurer_review_html(state: dict[str, Any]) -> str:
     gate = state.get("policy_gate", {})
     approval = state.get("approval_state", {})
     draft = state.get("review_application_draft", {})
-    blocking = [
-        *gate.get("blocking_issues", []),
-        *draft.get("blocking_fields", []),
-        *draft.get("not_submittable_reasons", []),
-    ]
+    blocking = _unique_review_issues(
+        [
+            *gate.get("blocking_issues", []),
+            *draft.get("blocking_fields", []),
+            *draft.get("not_submittable_reasons", []),
+        ]
+    )
     blocking_items = (
-        "".join(f"<li>{escape(_issue_text(item))}</li>" for item in blocking)
-        or "<li>当前没有系统阻断项，仍需人工核对事实、期限和收件单位。</li>"
+        "".join(f"<li>{escape(item)}</li>" for item in blocking)
+        or "<li>当前没有系统阻断项；仍需人工逐项核对事实、期限、收件单位和附件。</li>"
     )
     state_label = {
         "pending": "等待人工审核",
@@ -442,13 +471,42 @@ def insurer_review_html(state: dict[str, Any]) -> str:
         "rejected": "已拒绝",
         "changes_requested": "需要修改",
     }.get(str(approval.get("state") or "pending"), "等待人工审核")
+    document_name = {
+        "road_accident_determination_review_application": "《道路交通事故认定复核申请书》",
+    }.get(
+        str(draft.get("document_type") or ""),
+        "尚未生成可审核文书",
+    )
+    version = draft.get("document_version")
+    version_text = f"v{version}" if version else "等待生成"
+    fact_count = len(draft.get("facts", []))
+    attachment_count = len(draft.get("attachments", []))
+    legal_count = len(draft.get("legal_basis", []))
     return f"""
     <section class="insurer-review">
-      <span class="eyebrow">文书审核</span>
-      <h2>{escape(state_label)}</h2>
-      <p>系统不会自动提交；批准仅表示可以由车主或工作人员人工核对后办理。</p>
-      <h3>提交前检查</h3>
+      <span class="eyebrow">文书审核 · 当前审核对象</span>
+      <h2>{escape(document_name)}草稿 · {escape(version_text)}</h2>
+      <p><strong>{escape(state_label)}</strong>。这里审核的是复核申请草稿本身，
+      不是附件文件名列表，也不是对事故责任作最终认定。</p>
+      <div class="insurer-summary-grid">
+        <article><span>事实引用</span><strong>{fact_count} 项</strong>
+          <small>逐项回溯原始案件材料</small></article>
+        <article><span>附件索引</span><strong>{attachment_count} 份</strong>
+          <small>核对是否真实存在、清晰且与正文一致</small></article>
+        <article><span>程序依据</span><strong>{legal_count} 条</strong>
+          <small>只采用已核验的现行官方文本</small></article>
+      </div>
+      <h3>理赔员具体审核什么</h3>
+      <ol>
+        <li>事故经过是否忠实于视频、现场图、认定书等原始材料；</li>
+        <li>收件单位、认定书编号和实际送达日期是否准确；</li>
+        <li>正文引用的每份证据是否已经随文整理，缺件是否明确标注；</li>
+        <li>请求事项是否具体，是否仍需车主或法律人员修改。</li>
+      </ol>
+      <h3>仍需补齐或确认</h3>
       <ul>{blocking_items}</ul>
+      <p>审核通过后只会标记为 <code>approved_for_manual_submission</code>；
+      文书仍由车主核对签名并人工递交，系统不会自动发送。</p>
     </section>
     """
 
@@ -456,8 +514,8 @@ def insurer_review_html(state: dict[str, Any]) -> str:
 def _traffic_management_application(
     *,
     procedure_stage: str,
-    case_summary: str,
-    missing_text: str,
+    fact_summary: str,
+    appraisal_gaps: list[str],
 ) -> str:
     title = _appraisal_document_name(procedure_stage)
     if procedure_stage == "交管部门尚未委托鉴定":
@@ -480,7 +538,7 @@ def _traffic_management_application(
             "登记材料纳入补充鉴定范围，并出具完整书面意见。"
         )
     elif procedure_stage == "已进入法院诉讼":
-        title = "《鉴定申请书》（提交受理法院）"
+        title = "《司法鉴定申请书》（提交受理法院）"
         legal_basis = (
             "依据《最高人民法院关于民事诉讼证据的若干规定》第三十条至"
             "第三十二条，请求人民法院在指定期间内审查鉴定申请并依法确定鉴定人。"
@@ -491,31 +549,53 @@ def _traffic_management_application(
         )
     else:
         legal_basis = (
-            "依据《道路交通事故处理程序规定》第五十六条、第五十七条，"
-            "本人在鉴定意见送达之日起三日内提出书面异议，请求原办案单位"
-            "另行委托鉴定机构重新检验、鉴定。"
+            "依据《道路交通事故处理程序规定》第五十六条、第五十七条及"
+            "第一百一十二条，本人在鉴定意见送达之日起三个工作日内提出"
+            "书面异议，请求原办案单位另行委托鉴定机构重新检验、鉴定。"
         )
         request = (
             "暂缓直接采信原鉴定意见，另行委托机构对遗漏或依据不足的车辆参数、"
             "实车状态和产品一致性重新检验、鉴定。"
         )
-    gap = f"\n现有材料缺口：{missing_text}" if missing_text else ""
+    recipient = (
+        "________人民法院"
+        if procedure_stage == "已进入法院诉讼"
+        else "________公安机关交通管理部门（事故处理承办部门）"
+    )
+    gap_lines = _numbered_lines(
+        appraisal_gaps,
+        fallback="请承办单位结合实车、登记、产品和原鉴定材料确定鉴定范围。",
+    )
     return (
         f"{title}\n\n"
         "申请人：________\n事故编号：________\n"
-        "收件单位：________公安机关交通管理部门/人民法院\n\n"
-        f"一、案件与争议概述\n{case_summary}{gap}\n\n"
+        f"收件单位：{recipient}\n\n"
+        f"一、事故经过与现有材料\n{fact_summary}\n\n"
+        "以下内容仅用于申请事实核验和检验、鉴定，不包含事故责任或赔偿分配结论。\n\n"
         f"二、请求事项\n{request}\n\n"
-        "三、建议明确写入委托书的鉴定事项\n"
+        "三、现有证据缺口\n"
+        f"{gap_lines}\n\n"
+        "四、建议明确写入委托书的鉴定事项\n"
         "1. 最高设计车速、超过25km/h时电机是否停止动力输出及解除限速情况；\n"
         "2. 整车质量、电机额定连续输出功率、蓄电池标称电压；\n"
         "3. 脚踏骑行能力、车辆外形尺寸及事故发生时的实车状态；\n"
         "4. 实车与产品合格证、CCC车型的一致性；\n"
         "5. 是否更换控制器、电池或实施其他影响车辆性能的改装；\n"
         "6. 鉴定所依据的标准版本、检材、测试方法、原始数据和分析过程。\n\n"
-        f"四、法律与程序依据\n{legal_basis}\n\n"
-        "五、附件\n车辆照片、登记/号牌材料、合格证/CCC、原鉴定意见及"
+        f"五、法律与程序依据\n{legal_basis}\n\n"
+        "六、附件\n车辆照片、登记/号牌材料、合格证/CCC、原鉴定意见及"
         "送达凭证、新取得的检测或维修材料（按实际具备情况列明）。\n\n"
+        "七、递交与证据固定建议\n"
+        "1. 打印两份，当面提交至承办部门；请在留存件上注明收件日期、"
+        "收件人并签名或盖章，或取得材料接收清单/回执；\n"
+        "2. 同日或及时将同一版本通过中国邮政 EMS 寄至该单位官方公布地址，"
+        "收件人写明事故处理承办部门并注明事故编号；\n"
+        "3. 运单“内件品名”写明本申请书名称、附件目录、份数和页数，"
+        "封装前拍摄申请全文、附件目录和邮件外观；\n"
+        "4. 保存留存副本、EMS 运单和付款凭证、完整物流轨迹，以及签收、"
+        "拒收或退回记录；寄达后及时书面或录音确认是否收件入卷；\n"
+        "5. 当面 + EMS 属于收件留痕建议，并非申请成立必须同时完成的"
+        "法定条件；如承办机关有官方线上入口，同时保存系统回执。\n\n"
         "申请人签名：________    日期：________\n\n"
         "提示：请先核对事故阶段、送达日期、承办单位和属地要求；本草稿不会自动提交。"
     )
@@ -527,7 +607,7 @@ def _appraisal_document_name(procedure_stage: str) -> str:
     if procedure_stage == "原鉴定遗漏事项或取得新材料":
         return "《补充鉴定申请书》"
     if procedure_stage == "已进入法院诉讼":
-        return "《鉴定申请书》（提交受理法院）"
+        return "《司法鉴定申请书》（提交受理法院）"
     return "《重新检验、鉴定申请书》"
 
 
@@ -537,6 +617,99 @@ def _has_existing_appraisal(vehicle: dict[str, Any]) -> bool:
         for factor in vehicle.get("appraisal_factors", [])
         if isinstance(factor, dict)
     )
+
+
+def _external_case_facts(state: dict[str, Any], *, limit: int = 7) -> list[str]:
+    """Return evidence-backed facts without exporting liability predictions."""
+    capsule = state.get("case_capsule") or {}
+    candidates = capsule.get("confirmed_facts", []) if isinstance(capsule, dict) else []
+    if not candidates:
+        candidates = (state.get("review_application_draft") or {}).get("facts", [])
+    result: list[str] = []
+    for item in candidates:
+        if not isinstance(item, dict):
+            continue
+        statement = str(item.get("statement") or item.get("text") or "").strip()
+        contains_ratio_claim = "责任" in statement and any(
+            marker in statement for marker in ("%", "％", "比例")
+        )
+        if (
+            not statement
+            or contains_ratio_claim
+            or any(word in statement for word in EXTERNAL_FACT_EXCLUSIONS)
+        ):
+            continue
+        status = str(item.get("status") or item.get("fact_status") or "").lower()
+        if status in {"rejected"}:
+            continue
+        if status in {"unverified", "disputed"} and not statement.startswith("待核实"):
+            statement = f"待核实：{statement}"
+        fact_id = str(item.get("fact_id") or "")
+        evidence_ids = [
+            str(value)
+            for value in (item.get("source_node_ids") or item.get("evidence_ids") or [])
+            if value
+        ]
+        references = [value for value in [fact_id, *evidence_ids[:2]] if value]
+        if references:
+            statement = f"{statement}【{' / '.join(references)}】"
+        if statement not in result:
+            result.append(statement)
+        if len(result) >= limit:
+            break
+    return result
+
+
+def _appraisal_gaps(vehicle: dict[str, Any], *, limit: int = 8) -> list[str]:
+    result: list[str] = []
+    for item in vehicle.get("parameter_comparison", []):
+        if not isinstance(item, dict) or item.get("status") not in {
+            "unknown",
+            "conflicting",
+        }:
+            continue
+        label = str(item.get("display_name") or item.get("parameter") or "").strip()
+        if label and label not in result:
+            result.append(label)
+    for item in vehicle.get("missing_evidence", []):
+        if isinstance(item, dict):
+            label = str(item.get("reason") or item.get("category") or "").strip()
+        else:
+            label = str(item).strip()
+        if label and label not in result:
+            result.append(label)
+    return result[:limit]
+
+
+def _numbered_lines(values: list[str], *, fallback: str) -> str:
+    selected = [str(value).strip() for value in values if str(value).strip()]
+    if not selected:
+        return f"1. {fallback}"
+    return "\n".join(
+        f"{index}. {value}" for index, value in enumerate(selected, start=1)
+    )
+
+
+def _unique_review_issues(values: list[Any]) -> list[str]:
+    result: list[str] = []
+    for value in values:
+        text = _review_issue_text(value)
+        if text and text not in result:
+            result.append(text)
+    return result
+
+
+def _review_issue_text(value: Any) -> str:
+    raw = _issue_text(value).strip()
+    for prefix in ("缺少或未确认：", "缺少或未确认:"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix) :].strip()
+            break
+    if raw in REVIEW_FIELD_LABELS:
+        return f"请补充或确认：{REVIEW_FIELD_LABELS[raw]}"
+    if raw.startswith(("NODE-", "SRC-", "FACT-", "LAW-")):
+        return "请核对对应的事实、证据附件和法律依据是否真实存在且能够打开"
+    return raw
 
 
 def _issue_text(value: Any) -> str:

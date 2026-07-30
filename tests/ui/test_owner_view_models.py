@@ -99,12 +99,51 @@ def test_communication_script_is_grounded_and_never_claims_submission(
 ):
     rendered = owner_communication_script(golden_ui_runtime.state, "交管部门")
 
-    assert "两轮车辆主要责任、机动车次要责任" in rendered
     assert "《重新检验、鉴定申请书》" in rendered
-    assert "第五十六条、第五十七条" in rendered
+    assert "第五十六条、第五十七条及第一百一十二条" in rendered
     assert "最高设计车速" in rendered
+    assert "事故经过与现有材料" in rendered
+    assert "当面提交" in rendered
+    assert "中国邮政 EMS" in rendered
+    assert "内件品名" in rendered
+    assert "并非申请成立必须同时完成的法定条件" in rendered
     assert "本草稿不会自动提交" in rendered
+    assert "两轮车辆主要责任、机动车次要责任" not in rendered
+    assert "支持度" not in rendered
+    assert "责任比例" not in rendered
     assert "已提交" not in rendered
+
+
+def test_all_external_communication_drafts_omit_liability_predictions(
+    golden_ui_runtime,
+):
+    forbidden = ("主要责任", "次要责任", "同等责任", "支持度", "责任比例")
+
+    for target in ("交管部门", "事故相对方", "保险理赔员"):
+        rendered = owner_communication_script(golden_ui_runtime.state, target)
+        assert all(value not in rendered for value in forbidden)
+        assert "88.6%" not in rendered
+
+
+def test_external_draft_filters_liability_claims_embedded_in_case_facts(
+    golden_ui_runtime,
+):
+    state = deepcopy(golden_ui_runtime.state)
+    state["case_capsule"]["confirmed_facts"].insert(
+        0,
+        {
+            "fact_id": "FACT-UNSAFE-LIABILITY",
+            "statement": "办案人员口头倾向机动车主责并提出70%责任比例",
+            "source_node_ids": ["NODE-UNSAFE-LIABILITY"],
+            "status": "verified",
+        },
+    )
+
+    rendered = owner_communication_script(state, "交管部门")
+
+    assert "机动车主责" not in rendered
+    assert "70%责任比例" not in rendered
+    assert "FACT-UNSAFE-LIABILITY" not in rendered
 
 
 def test_appraisal_documents_follow_the_procedure_stage(
@@ -132,8 +171,10 @@ def test_appraisal_documents_follow_the_procedure_stage(
     assert "第四十九条、第五十四条" in initial
     assert "《补充鉴定申请书》" in supplemental
     assert "新的鉴定材料" in supplemental
-    assert "《鉴定申请书》（提交受理法院）" in court
+    assert "《司法鉴定申请书》（提交受理法院）" in court
     assert "第三十条至第三十二条" in court
+    assert "公安机关交通管理部门/人民法院" not in initial
+    assert "公安机关交通管理部门（事故处理承办部门）" in initial
 
 
 def test_owner_appraisal_guidance_explains_application_and_report_names(
@@ -144,6 +185,9 @@ def test_owner_appraisal_guidance_explains_application_and_report_names(
     assert "车辆属性专项行动" in rendered
     assert "《补充鉴定书》是鉴定机构出具的结果" in rendered
     assert "车主提交的申请名称" in rendered
+    assert "从分析直接进入行动" in rendered
+    assert "当面 + EMS" in rendered
+    assert "不是申请成立必须同时完成的法定条件" in rendered
 
 
 def test_owner_appraisal_guidance_uses_initial_application_without_real_appraisal(
@@ -179,7 +223,12 @@ def test_insurer_views_use_plain_language_without_internal_ids(
     assert "保险协作摘要" in summary
     assert "现在协助车主" in summary
     assert "文书审核" in review
-    assert "系统不会自动提交" in review
+    assert "《道路交通事故认定复核申请书》草稿" in review
+    assert "理赔员具体审核什么" in review
+    assert "事实引用" in review
+    assert "附件索引" in review
+    assert "系统不会自动发送" in review
+    assert "applicant.name" not in review
     assert "inputs_hash" not in summary + review
     assert 1 <= len(tasks) <= 3
     assert all(len(row) == 4 for row in tasks)

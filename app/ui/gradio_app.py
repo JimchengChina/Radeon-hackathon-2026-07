@@ -10,6 +10,7 @@ from typing import Any, Generator
 
 from app.demo.business_cases import seed_experience_case
 from app.demo.golden_case import seed_golden_case
+from app.evidence.errors import EvidenceError
 from app.schemas.evidence import SourceRole
 from app.schemas.ui import PartyRole, WorkflowMode
 from app.services.case_service import CaseService
@@ -319,12 +320,28 @@ class GradioController:
         provider: str,
     ) -> tuple[list[list[Any]], list[list[Any]], list[list[Any]], str]:
         if not case_id:
-            raise ValueError("请先创建或选择事故。")
+            return [], [], [], "请先创建或选择事故，再补充材料。"
+        case = self.cases.export_case(case_id)
+        material_rows = owner_material_rows(case)
+        source_rows = self._source_rows(case_id)
         paths = _file_paths(files)
         if not paths:
-            raise ValueError("请先选择要补充的材料。")
+            return (
+                material_rows,
+                material_rows,
+                source_rows,
+                "尚未选择文件，现有事故材料保持不变。请先上传视频、照片或 PDF。",
+            )
         before = {item.source_id for item in self.cases.sources(case_id)}
-        sources = self.cases.ingest_files(case_id, paths, role=role)
+        try:
+            sources = self.cases.ingest_files(case_id, paths, role=role)
+        except (EvidenceError, OSError, ValueError) as exc:
+            return (
+                material_rows,
+                material_rows,
+                source_rows,
+                f"材料未加入，现有记录未改变：{exc}",
+            )
         added = [item.source_id for item in sources if item.source_id not in before]
         self.cases.record_collaboration_materials(
             case_id,
@@ -867,8 +884,8 @@ def build_app(
                     )
                 with gr.Tab("补充材料"):
                     gr.Markdown(
-                        "请在上方“案件材料”中选择“保险公司补充”并上传；"
-                        "这里仅汇总已收到的材料，不再维护第二套材料入口。"
+                        "理赔员可在这里直接补充当前事故材料；文件仍写入同一案件目录"
+                        "和证据图谱，不会形成第二套存储。"
                     )
                     insurer_material_table = gr.Dataframe(
                         headers=OWNER_MATERIAL_HEADERS,
@@ -876,6 +893,41 @@ def build_app(
                         interactive=False,
                         wrap=True,
                         label="材料协作情况",
+                    )
+                    insurer_material_role = gr.Dropdown(
+                        [
+                            ("事故认定书", "accident_determination"),
+                            ("送达材料", "delivery_information"),
+                            ("行车记录仪", "dashcam_video"),
+                            ("现场照片 / 监控", "scene_photo"),
+                            ("车辆登记 / 号牌", "vehicle_registration"),
+                            ("合格证 / CCC", "vehicle_certificate_ccc"),
+                            ("鉴定报告", "appraisal_report"),
+                            ("保险材料", "insurance_policy"),
+                            ("其他材料", "other"),
+                        ],
+                        value="other",
+                        label="材料类型",
+                    )
+                    insurer_upload_files = gr.File(
+                        label="选择保险公司补充的照片、视频或 PDF",
+                        file_count="multiple",
+                        file_types=[
+                            ".mp4",
+                            ".mov",
+                            ".avi",
+                            ".jpg",
+                            ".jpeg",
+                            ".png",
+                            ".webp",
+                            ".pdf",
+                        ],
+                        type="filepath",
+                    )
+                    insurer_material_provider = gr.State("保险公司补充")
+                    insurer_add_files = gr.Button(
+                        "补充到当前事故",
+                        variant="primary",
                     )
                 with gr.Tab("审核文书"):
                     insurer_review_summary = gr.HTML()
@@ -887,7 +939,7 @@ def build_app(
                                 ("要求修改", "changes_requested"),
                             ],
                             value="changes_requested",
-                            label="审核决定",
+                            label="审核结论（仅针对上方这份复核申请草稿）",
                         )
                         insurer_approver = gr.Textbox(label="审核人姓名")
                     insurer_comments = gr.Textbox(
@@ -896,7 +948,7 @@ def build_app(
                         placeholder="请说明需补充的事实、证据或修改内容。",
                     )
                     insurer_decide_button = gr.Button(
-                        "保存审核结果",
+                        "保存文书审核意见",
                         variant="primary",
                     )
 
@@ -1276,6 +1328,21 @@ def build_app(
                 notice,
             ],
         )
+        insurer_add_files.click(
+            controller.add_collaboration_files,
+            [
+                case_id_state,
+                insurer_upload_files,
+                insurer_material_role,
+                insurer_material_provider,
+            ],
+            [
+                owner_material_table,
+                insurer_material_table,
+                source_table,
+                notice,
+            ],
+        )
         owner_complete_task.click(
             controller.complete_owner_task,
             [case_id_state, owner_task_choice, workflow_state],
@@ -1288,6 +1355,16 @@ def build_app(
             ],
         )
         generate_communication.click(
+            controller.generate_communication,
+            [communication_target, procedure_stage, workflow_state],
+            [communication_script],
+        )
+        communication_target.change(
+            controller.generate_communication,
+            [communication_target, procedure_stage, workflow_state],
+            [communication_script],
+        )
+        procedure_stage.change(
             controller.generate_communication,
             [communication_target, procedure_stage, workflow_state],
             [communication_script],
