@@ -15,6 +15,14 @@ from app.schemas.ui import PartyRole, WorkflowMode
 from app.services.case_service import CaseService
 from app.services.report_service import ReportService
 from app.services.workflow_service import WorkflowService
+from app.ui.owner_view_models import (
+    owner_action_html,
+    owner_communication_script,
+    owner_material_rows,
+    owner_overview_html,
+    owner_task_choices,
+    owner_task_rows,
+)
 from app.ui.view_models import (
     approval_view,
     audit_rows,
@@ -68,18 +76,67 @@ AUDIT_HEADERS = [
     "related IDs",
     "脱敏详情",
 ]
+OWNER_TASK_HEADERS = [
+    "优先级",
+    "状态",
+    "权益行动",
+    "截止时间",
+    "为什么要做",
+    "建议步骤",
+    "谁来协助",
+]
+OWNER_MATERIAL_HEADERS = ["材料", "分类", "提供方", "状态"]
 
 CSS = """
-:root { --brand: #0d6b4f; --paper: #f4f5f0; --ink: #17221e; }
-.gradio-container { max-width: 1500px !important; background: var(--paper); }
-.hero { padding: 24px 28px; border-radius: 20px; color: white;
-  background: linear-gradient(125deg, #0b5e47, #1b8060); margin-bottom: 14px; }
+:root { --brand: #0d6b4f; --paper: #f6f7f3; --ink: #17221e;
+  --muted: #61706a; --orange: #e96d23; }
+.gradio-container { max-width: 1240px !important; background: var(--paper); }
+.hero { padding: 28px 32px; border-radius: 22px; color: white;
+  background: linear-gradient(125deg, #124f41, #1b8060); margin-bottom: 14px; }
 .hero, .hero * { color: white !important; }
-.hero h1 { margin: 0 0 7px; font-size: 30px; }
-.hero p { margin: 0; opacity: .86; }
+.hero h1 { margin: 0 0 7px; font-size: 32px; }
+.hero p { margin: 0; opacity: .9; font-size: 16px; }
 .safety { border-left: 4px solid #d99a32; padding: 12px 16px;
   background: #fff3d9; border-radius: 8px; }
+.owner-case-picker { background: white; border: 1px solid #e1e7e2;
+  border-radius: 15px; padding: 12px 14px; }
+.owner-overview { display: grid; gap: 16px; }
+.owner-status, .next-action { background: white; border: 1px solid #dfe6e1;
+  border-radius: 18px; padding: 22px 24px; box-shadow: 0 8px 22px rgba(25,58,47,.05); }
+.owner-status { border-left: 6px solid var(--brand); }
+.owner-status h2, .next-action h2 { margin: 6px 0 8px; color: var(--ink); }
+.owner-status p, .next-action p { color: var(--muted); }
+.eyebrow { color: var(--brand); font-weight: 700; font-size: 13px;
+  letter-spacing: .08em; text-transform: uppercase; }
+.owner-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.owner-summary-grid article { background: white; border: 1px solid #e1e7e2;
+  border-radius: 15px; padding: 18px; min-height: 112px; }
+.owner-summary-grid span { display: block; color: var(--muted); font-size: 13px; }
+.owner-summary-grid strong { display: block; color: var(--ink); margin: 8px 0;
+  line-height: 1.4; }
+.owner-summary-grid small { color: var(--muted); line-height: 1.45; }
+.owner-evidence { background: #edf6f1; border-radius: 15px; padding: 16px 20px; }
+.owner-evidence h3 { margin: 0 0 8px; }
+.owner-evidence li { margin: 6px 0; }
+.next-action { border-top: 6px solid var(--orange); }
+.next-action ol { padding-left: 22px; }
+.next-action li { margin: 8px 0; }
+.priority-pill, .due-pill { display: inline-block; padding: 5px 10px;
+  border-radius: 999px; font-size: 13px; font-weight: 700; margin-right: 6px; }
+.priority-pill { background: #fff0e6; color: #a3430d; }
+.due-pill { background: #eef3f0; color: #3f544c; }
+.action-note { font-size: 13px; border-top: 1px solid #e6e9e7; padding-top: 12px; }
+.primary-cta button { min-height: 48px; font-size: 16px; font-weight: 700; }
+.professional { margin-top: 18px; opacity: .96; }
+.professional summary { font-weight: 700; color: #45544f; }
 .status-card { border: 1px solid #dce3dc; border-radius: 14px; padding: 12px; }
+@media (max-width: 900px) {
+  .owner-summary-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .owner-summary-grid { grid-template-columns: 1fr; }
+  .hero { padding: 22px; }
+}
 footer { display: none !important; }
 """
 
@@ -96,15 +153,27 @@ class GradioController:
         self.reports = report_service
 
     def case_choices(self) -> list[tuple[str, str]]:
-        return [
-            (
-                f"{item.metadata.case_id} · "
-                f"{item.metadata.location or '未填写地点'} · "
-                f"{item.latest_workflow_status or '未运行'}",
-                item.metadata.case_id,
+        choices: list[tuple[str, str]] = []
+        for item in self.cases.list_cases():
+            case_id = item.metadata.case_id
+            is_internal_fixture = (
+                case_id.startswith("CASE-EXP-")
+                or case_id == "CASE-ORCHESTRATOR-DEMO"
             )
-            for item in self.cases.list_cases()
-        ]
+            if (
+                is_internal_fixture
+                and not item.metadata.location
+                and item.metadata.accident_time is None
+            ):
+                continue
+            location = item.metadata.location or "新建事故（地点待补充）"
+            accident_date = (
+                f"{item.metadata.accident_time:%m月%d日}"
+                if item.metadata.accident_time
+                else "时间待补充"
+            )
+            choices.append((f"{location} · {accident_date}", case_id))
+        return choices
 
     def create_case(
         self,
@@ -132,7 +201,7 @@ class GradioController:
             "",
             self._source_rows(case_id),
             self._case_dropdown(case_id),
-            f"案件 `{case_id}` 已保存；尚未运行分析。",
+            "新事故已保存；您可以先补充材料，也可以直接开始分析。",
         )
 
     def seed_fixture(self, fixture: str) -> tuple[Any, ...]:
@@ -147,7 +216,7 @@ class GradioController:
             "",
             self._source_rows(case_id),
             self._case_dropdown(case_id),
-            f"已载入明确标记为合成数据的 `{case_id}`。",
+            "体验案例已载入；其中材料均为明确标记的合成数据。",
         )
 
     def load_case(self, case_id: str, mode: str) -> tuple[Any, ...]:
@@ -192,6 +261,11 @@ class GradioController:
                 if metadata.manual_delivery_date is not None
                 else ""
             ),
+            owner_overview_html(case, state),
+            owner_action_html(case, state),
+            owner_task_rows(case, state),
+            self._owner_task_dropdown(state, case),
+            owner_material_rows(case),
             self._source_rows(case_id),
             progress_rows(state),
             overview,
@@ -202,8 +276,85 @@ class GradioController:
             approval_view(state),
             audit_rows(case),
             state,
-            f"已加载 `{case_id}`。",
+            "当前事故已恢复。",
         )
+
+    def add_collaboration_files(
+        self,
+        case_id: str,
+        files: Any,
+        role: str,
+        provider: str,
+    ) -> tuple[list[list[Any]], list[list[Any]], str]:
+        if not case_id:
+            raise ValueError("请先创建或选择事故。")
+        paths = _file_paths(files)
+        if not paths:
+            raise ValueError("请先选择要补充的材料。")
+        before = {
+            item.source_id for item in self.cases.sources(case_id)
+        }
+        sources = self.cases.ingest_files(case_id, paths, role=role)
+        added = [
+            item.source_id
+            for item in sources
+            if item.source_id not in before
+        ]
+        self.cases.record_collaboration_materials(
+            case_id,
+            added,
+            provider=provider,
+        )
+        case = self.cases.export_case(case_id)
+        return (
+            owner_material_rows(case),
+            self._source_rows(case_id),
+            f"已接收 {len(added)} 份{provider}材料；原文件和提供方记录均已保留。",
+        )
+
+    def complete_owner_task(
+        self,
+        case_id: str,
+        task_id: str,
+        state: dict[str, Any],
+    ) -> tuple[list[list[Any]], Any, str, str]:
+        if not case_id or not task_id:
+            raise ValueError("请选择要完成的权益行动。")
+        self.cases.record_owner_task_status(
+            case_id,
+            task_id,
+            status="completed",
+        )
+        case = self.cases.export_case(case_id)
+        return (
+            owner_task_rows(case, state or {}),
+            self._owner_task_dropdown(state or {}, case),
+            owner_action_html(case, state or {}),
+            "已标记为完成，并写入案件记录。",
+        )
+
+    @staticmethod
+    def generate_communication(
+        target: str, state: dict[str, Any]
+    ) -> str:
+        return owner_communication_script(state or {}, target)
+
+    def record_communication(
+        self,
+        case_id: str,
+        target: str,
+        result: str,
+    ) -> str:
+        if not case_id:
+            raise ValueError("请先选择事故。")
+        if not result.strip():
+            raise ValueError("请填写对方的答复或本次沟通结果。")
+        self.cases.record_owner_communication(
+            case_id,
+            target=target,
+            result=result,
+        )
+        return "沟通结果已保存到案件记录；系统未向任何外部机构自动发送内容。"
 
     def add_files(
         self, case_id: str, files: Any, role: str
@@ -381,6 +532,11 @@ class GradioController:
         )
         return (
             envelope["thread_id"],
+            owner_overview_html(case, state),
+            owner_action_html(case, state),
+            owner_task_rows(case, state),
+            self._owner_task_dropdown(state, case),
+            owner_material_rows(case),
             progress_rows(state),
             overview,
             state,
@@ -421,6 +577,18 @@ class GradioController:
         import gradio as gr
 
         choices = evidence_preview_choices(case)
+        return gr.Dropdown(
+            choices=choices,
+            value=choices[0][1] if choices else None,
+        )
+
+    @staticmethod
+    def _owner_task_dropdown(
+        state: dict[str, Any], case: dict[str, Any]
+    ):
+        import gradio as gr
+
+        choices = owner_task_choices(state, case)
         return gr.Dropdown(
             choices=choices,
             value=choices[0][1] if choices else None,
@@ -467,72 +635,149 @@ def build_app(
     )
     initial_case_choices = controller.case_choices()
     initial_case_id = (
-        initial_case_choices[0][1] if initial_case_choices else None
+        "CASE-GOLDEN-DEMO"
+        if any(value == "CASE-GOLDEN-DEMO" for _, value in initial_case_choices)
+        else (initial_case_choices[0][1] if initial_case_choices else None)
     )
     default_mode = os.getenv("MODEL_MODE", "mock")
     if default_mode not in {item.value for item in WorkflowMode}:
         default_mode = "mock"
 
     with gr.Blocks(
-        title="路权智鉴 · 交通事故责任与权益 Agent",
+        title="事故权益助手 · 车主责任分析与行动指引",
         delete_cache=(86400, 86400),
     ) as app:
         gr.HTML(
-            """<section class="hero"><h1>路权智鉴</h1>
-            <p>交通事故证据还原、责任多假设分析与权益期限工作台 ·
-            本地模型 / 人工审批 / 全链路可追溯</p></section>"""
-        )
-        gr.Markdown(
-            "所有对外文书默认 `draft`。即使人工批准，也只标记为 "
-            "`approved_for_manual_submission`，不会自动提交或发送。",
-            elem_classes=["safety"],
+            """<section class="hero"><h1>事故权益助手</h1>
+            <p>帮车主看清责任、抓住期限，并一步步完成取证、沟通与复核准备。
+            保险公司可协助补充材料，所有对外行动都由车主本人确认。</p></section>"""
         )
         with gr.Row():
             selected_case = gr.Dropdown(
-                label="当前案件",
+                label="我的事故",
                 choices=initial_case_choices,
                 value=initial_case_id,
                 allow_custom_value=False,
-                scale=5,
+                scale=7,
+                elem_classes=["owner-case-picker"],
             )
             case_id_state = gr.Textbox(
-                label="case_id", value=initial_case_id, interactive=False
+                value=initial_case_id,
+                interactive=False,
+                visible=False,
             )
-            thread_id_state = gr.Textbox(label="thread_id", interactive=False)
-            mode = gr.Radio(
-                [(item.value, item.value) for item in WorkflowMode],
-                value=default_mode,
-                label="运行模式",
+            thread_id_state = gr.Textbox(interactive=False, visible=False)
+            owner_refresh = gr.Button(
+                "刷新当前事故", variant="secondary", scale=1
             )
-            refresh_case = gr.Button("刷新 / 恢复案件", variant="secondary")
-        notice = gr.Markdown("等待操作。")
+        with gr.Row():
+            owner_fixture = gr.Dropdown(
+                [
+                    ("主演示：机动车与两轮电动车碰撞", "golden"),
+                    ("边界案例：证据不足", "demo_b"),
+                    ("边界案例：事实冲突", "demo_c"),
+                ],
+                value="golden",
+                label="快速体验",
+                scale=5,
+            )
+            owner_load_fixture = gr.Button(
+                "载入体验案例", variant="primary", scale=1
+            )
+        notice = gr.Markdown("请选择事故，或载入体验案例。")
         workflow_state = gr.State({})
 
         with gr.Tabs():
-            with gr.Tab("1 · 案件创建", id="case"):
+            with gr.Tab("案件概览", id="owner-overview"):
+                owner_overview = gr.HTML()
                 with gr.Row():
-                    accident_time = gr.Textbox(
-                        label="事故时间（ISO，可选）",
-                        placeholder="2026-07-20T08:30:00+08:00",
+                    owner_start = gr.Button(
+                        "开始事故分析",
+                        variant="primary",
+                        elem_classes=["primary-cta"],
                     )
-                    location = gr.Textbox(label="事故地点")
-                    jurisdiction = gr.Textbox(label="管辖地区", value="CN")
+                gr.Markdown(
+                    "分析结果用于协助车主与保险理赔员核对事实和准备行动，"
+                    "不替代交管部门认定、司法裁判或律师意见。"
+                )
+
+            with gr.Tab("权益行动", id="owner-actions"):
+                owner_next_action = gr.HTML()
+                owner_task_table = gr.Dataframe(
+                    headers=OWNER_TASK_HEADERS,
+                    datatype=["str"] * len(OWNER_TASK_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                    label="我的行动清单",
+                )
                 with gr.Row():
-                    party_role = gr.Dropdown(
-                        [(item.value, item.value) for item in PartyRole],
-                        value=PartyRole.INSURED_DRIVER.value,
-                        label="当事人角色",
+                    owner_task_choice = gr.Dropdown(
+                        label="已完成哪一项？",
+                        scale=5,
                     )
-                    delivery_date = gr.Textbox(
-                        label="送达日期（可选）", placeholder="2026-07-28"
+                    owner_complete_task = gr.Button(
+                        "标记为已完成",
+                        variant="secondary",
+                        scale=1,
                     )
-                    default_role = gr.Dropdown(
-                        [(item.value, item.value) for item in SourceRole],
-                        value=SourceRole.OTHER.value,
-                        label="本批材料默认分类",
+                gr.Markdown("### 沟通助手")
+                with gr.Row():
+                    communication_target = gr.Dropdown(
+                        ["交管部门", "事故相对方", "保险理赔员"],
+                        value="交管部门",
+                        label="准备与谁沟通？",
+                        scale=4,
                     )
-                upload_files = gr.File(
-                    label="批量上传视频、图片、PDF",
+                    generate_communication = gr.Button(
+                        "生成沟通要点", variant="primary", scale=1
+                    )
+                communication_script = gr.Textbox(
+                    label="沟通草稿（核对后由您本人使用）",
+                    lines=8,
+                )
+                communication_result = gr.Textbox(
+                    label="沟通后记录对方答复或下一步",
+                    lines=3,
+                    placeholder="例如：承办民警告知明天下午可申请查阅案卷……",
+                )
+                save_communication = gr.Button("保存本次沟通结果")
+
+            with gr.Tab("案件材料", id="owner-materials"):
+                gr.Markdown(
+                    "车主与保险公司可以共同补充材料。系统会保留文件原件、"
+                    "材料分类和提供方记录。"
+                )
+                owner_material_table = gr.Dataframe(
+                    headers=OWNER_MATERIAL_HEADERS,
+                    datatype=["str"] * len(OWNER_MATERIAL_HEADERS),
+                    interactive=False,
+                    wrap=True,
+                    label="已收到的材料",
+                )
+                with gr.Row():
+                    material_provider = gr.Dropdown(
+                        ["车主上传", "保险公司补充"],
+                        value="车主上传",
+                        label="谁提供的？",
+                    )
+                    owner_material_role = gr.Dropdown(
+                        [
+                            ("事故认定书", "accident_determination"),
+                            ("送达材料", "delivery_information"),
+                            ("行车记录仪", "dashcam_video"),
+                            ("现场照片", "scene_photo"),
+                            ("车辆登记 / 号牌", "vehicle_registration"),
+                            ("合格证 / CCC", "vehicle_certificate_ccc"),
+                            ("鉴定报告", "appraisal_report"),
+                            ("询问笔录", "inquiry_record"),
+                            ("保险材料", "insurance_policy"),
+                            ("其他材料", "other"),
+                        ],
+                        value="other",
+                        label="这批材料是什么？",
+                    )
+                owner_upload_files = gr.File(
+                    label="上传视频、照片或 PDF",
                     file_count="multiple",
                     file_types=[
                         ".mp4",
@@ -546,165 +791,265 @@ def build_app(
                     ],
                     type="filepath",
                 )
-                with gr.Row():
-                    save_case = gr.Button("保存案件但暂不运行")
-                    save_and_start = gr.Button(
-                        "保存并开始分析", variant="primary"
+                owner_add_files = gr.Button(
+                    "加入当前事故材料", variant="primary"
+                )
+                with gr.Accordion("这是一起新事故？", open=False):
+                    gr.Markdown("填写三项基本信息即可创建，其他材料可以稍后补充。")
+                    with gr.Row():
+                        owner_accident_time = gr.Textbox(
+                            label="事故时间",
+                            placeholder="2026-07-20T08:30:00+08:00",
+                        )
+                        owner_location = gr.Textbox(label="事故地点")
+                        owner_delivery_date = gr.Textbox(
+                            label="认定书送达日期（可稍后补充）",
+                            placeholder="2026-07-28",
+                        )
+                    owner_create_case = gr.Button(
+                        "创建这起事故", variant="secondary"
                     )
-                    add_files = gr.Button("向当前案件追加材料")
-                    reconstruct = gr.Button("执行/复用证据还原")
-                with gr.Row():
-                    fixture = gr.Dropdown(
-                        [
-                            ("Golden Case（主演示）", "golden"),
-                            ("证据不足", "demo_b"),
-                            ("事实冲突", "demo_c"),
+
+        with gr.Accordion(
+            "保险公司 / 专业工作台",
+            open=False,
+            elem_classes=["professional"],
+        ):
+            gr.Markdown(
+                "以下区域供保险理赔员、法律审核人员和技术演示使用。"
+                "所有对外文书默认 `draft`；批准后也只允许人工提交，系统不会自动发送。",
+                elem_classes=["safety"],
+            )
+            with gr.Row():
+                professional_case_id = gr.Textbox(
+                    label="case_id",
+                    value=initial_case_id,
+                    interactive=False,
+                )
+                professional_thread_id = gr.Textbox(
+                    label="thread_id", interactive=False
+                )
+                mode = gr.Radio(
+                    [(item.value, item.value) for item in WorkflowMode],
+                    value=default_mode,
+                    label="运行模式",
+                )
+                refresh_case = gr.Button("刷新 / 恢复案件")
+
+            with gr.Tabs():
+                with gr.Tab("案件创建", id="case"):
+                    with gr.Row():
+                        accident_time = gr.Textbox(
+                            label="事故时间（ISO，可选）",
+                            placeholder="2026-07-20T08:30:00+08:00",
+                        )
+                        location = gr.Textbox(label="事故地点")
+                        jurisdiction = gr.Textbox(label="管辖地区", value="CN")
+                    with gr.Row():
+                        party_role = gr.Dropdown(
+                            [(item.value, item.value) for item in PartyRole],
+                            value=PartyRole.INSURED_DRIVER.value,
+                            label="当事人角色",
+                        )
+                        delivery_date = gr.Textbox(
+                            label="送达日期（可选）",
+                            placeholder="2026-07-28",
+                        )
+                        default_role = gr.Dropdown(
+                            [(item.value, item.value) for item in SourceRole],
+                            value=SourceRole.OTHER.value,
+                            label="本批材料默认分类",
+                        )
+                    upload_files = gr.File(
+                        label="批量上传视频、图片、PDF",
+                        file_count="multiple",
+                        file_types=[
+                            ".mp4",
+                            ".mov",
+                            ".avi",
+                            ".jpg",
+                            ".jpeg",
+                            ".png",
+                            ".webp",
+                            ".pdf",
                         ],
-                        value="golden",
-                        label="合成演示案件",
+                        type="filepath",
                     )
-                    load_fixture = gr.Button("载入合成案件", variant="primary")
-                source_table = gr.Dataframe(
-                    headers=SOURCE_HEADERS,
-                    datatype=["str"] * len(SOURCE_HEADERS),
-                    interactive=False,
-                    wrap=True,
-                    label="材料清单（真实 Evidence Graph）",
-                )
-                with gr.Row():
-                    correction_source_id = gr.Textbox(
-                        label="待修正 Evidence ID"
+                    with gr.Row():
+                        save_case = gr.Button("保存案件但暂不运行")
+                        save_and_start = gr.Button(
+                            "保存并开始分析", variant="primary"
+                        )
+                        add_files = gr.Button("向当前案件追加材料")
+                        reconstruct = gr.Button("执行/复用证据还原")
+                    with gr.Row():
+                        fixture = gr.Dropdown(
+                            [
+                                ("Golden Case（主演示）", "golden"),
+                                ("证据不足", "demo_b"),
+                                ("事实冲突", "demo_c"),
+                            ],
+                            value="golden",
+                            label="合成演示案件",
+                        )
+                        load_fixture = gr.Button(
+                            "载入合成案件", variant="primary"
+                        )
+                    source_table = gr.Dataframe(
+                        headers=SOURCE_HEADERS,
+                        datatype=["str"] * len(SOURCE_HEADERS),
+                        interactive=False,
+                        wrap=True,
+                        label="材料清单（真实 Evidence Graph）",
                     )
-                    correction_role = gr.Dropdown(
-                        [(item.value, item.value) for item in SourceRole],
-                        value=SourceRole.OTHER.value,
-                        label="修正后的分类",
-                    )
-                    correct_role = gr.Button("记录分类修正")
+                    with gr.Row():
+                        correction_source_id = gr.Textbox(
+                            label="待修正 Evidence ID"
+                        )
+                        correction_role = gr.Dropdown(
+                            [(item.value, item.value) for item in SourceRole],
+                            value=SourceRole.OTHER.value,
+                            label="修正后的分类",
+                        )
+                        correct_role = gr.Button("记录分类修正")
 
-            with gr.Tab("2 · 执行进度", id="progress"):
-                with gr.Row():
-                    start_button = gr.Button("开始分析", variant="primary")
-                    pause_button = gr.Button("安全停止")
-                    resume_button = gr.Button("从 checkpoint 恢复")
-                    retry_button = gr.Button("仅重试失败节点")
-                progress_overview_json = gr.JSON(label="总体进度 / checkpoint")
-                progress_table = gr.Dataframe(
-                    headers=PROGRESS_HEADERS,
-                    datatype=["str"] * len(PROGRESS_HEADERS),
-                    interactive=False,
-                    wrap=True,
-                )
+                with gr.Tab("执行进度", id="progress"):
+                    with gr.Row():
+                        start_button = gr.Button("开始分析", variant="primary")
+                        pause_button = gr.Button("安全停止")
+                        resume_button = gr.Button("从 checkpoint 恢复")
+                        retry_button = gr.Button("仅重试失败节点")
+                    progress_overview_json = gr.JSON(
+                        label="总体进度 / checkpoint"
+                    )
+                    progress_table = gr.Dataframe(
+                        headers=PROGRESS_HEADERS,
+                        datatype=["str"] * len(PROGRESS_HEADERS),
+                        interactive=False,
+                        wrap=True,
+                    )
 
-            with gr.Tab("3 · 证据时间线", id="evidence"):
-                with gr.Row():
-                    phase_filter = gr.Dropdown(
-                        ["全部", "碰撞前", "碰撞时", "碰撞后", "阶段不确定"],
-                        value="全部",
-                        label="阶段",
+                with gr.Tab("证据时间线", id="evidence"):
+                    with gr.Row():
+                        phase_filter = gr.Dropdown(
+                            ["全部", "碰撞前", "碰撞时", "碰撞后", "阶段不确定"],
+                            value="全部",
+                            label="阶段",
+                        )
+                        source_filter = gr.Dropdown(
+                            ["全部", *[item.value for item in SourceRole]],
+                            value="全部",
+                            label="来源分类",
+                        )
+                        fact_status_filter = gr.Dropdown(
+                            [
+                                "全部",
+                                "confirmed",
+                                "unverified",
+                                "disputed",
+                                "rejected",
+                            ],
+                            value="全部",
+                            label="事实状态",
+                        )
+                        apply_timeline_filter = gr.Button("应用筛选")
+                    timeline_table = gr.Dataframe(
+                        headers=TIMELINE_HEADERS,
+                        datatype=["str"] * len(TIMELINE_HEADERS),
+                        interactive=False,
+                        wrap=True,
                     )
-                    source_filter = gr.Dropdown(
-                        ["全部", *[item.value for item in SourceRole]],
-                        value="全部",
-                        label="来源分类",
-                    )
-                    fact_status_filter = gr.Dropdown(
-                        [
-                            "全部",
-                            "confirmed",
-                            "unverified",
-                            "disputed",
-                            "rejected",
-                        ],
-                        value="全部",
-                        label="事实状态",
-                    )
-                    apply_timeline_filter = gr.Button("应用筛选")
-                timeline_table = gr.Dataframe(
-                    headers=TIMELINE_HEADERS,
-                    datatype=["str"] * len(TIMELINE_HEADERS),
-                    interactive=False,
-                    wrap=True,
-                )
-                evidence_choice = gr.Dropdown(label="查看原始证据")
-                with gr.Row():
-                    original_file = gr.File(label="安全下载 / 打开")
-                    image_preview = gr.Image(label="图片/关键帧", interactive=False)
-                    video_preview = gr.Video(label="视频", interactive=False)
-                evidence_metadata = gr.JSON(label="证据元数据")
+                    evidence_choice = gr.Dropdown(label="查看原始证据")
+                    with gr.Row():
+                        original_file = gr.File(label="安全下载 / 打开")
+                        image_preview = gr.Image(
+                            label="图片/关键帧", interactive=False
+                        )
+                        video_preview = gr.Video(
+                            label="视频", interactive=False
+                        )
+                    evidence_metadata = gr.JSON(label="证据元数据")
 
-            with gr.Tab("4 · 责任分析", id="liability"):
-                liability_json = gr.JSON(
-                    label="车辆属性 / 责任 / 赔偿 / 引用链"
-                )
-
-            with gr.Tab("5 · 权益任务", id="rights"):
-                rights_json = gr.JSON(
-                    label="送达日期、Deadlines、任务、补证、复核草稿"
-                )
-
-            with gr.Tab("6 · 人工批准", id="approval"):
-                approval_json = gr.JSON(
-                    label="待审批文书 / Policy Gate / 变更摘要"
-                )
-                with gr.Row():
-                    approval_decision = gr.Radio(
-                        [
-                            ("批准供人工提交", "approved"),
-                            ("拒绝", "rejected"),
-                            ("要求修改", "changes_requested"),
-                        ],
-                        value="changes_requested",
-                        label="决定",
+                with gr.Tab("责任分析", id="liability"):
+                    liability_json = gr.JSON(
+                        label="车辆属性 / 责任 / 赔偿 / 引用链"
                     )
-                    approver = gr.Textbox(label="审批人")
-                approval_comments = gr.Textbox(
-                    label="审批意见", lines=3
-                )
-                decide_button = gr.Button("记录人工决定", variant="primary")
 
-            with gr.Tab("7 · 审计日志", id="audit"):
-                with gr.Row():
-                    audit_node = gr.Dropdown(
-                        ["全部", *[item[0] for item in (
-                            ("intake",),
-                            ("evidence",),
-                            ("legal_retrieval",),
-                            ("vehicle_nature",),
-                            ("liability",),
-                            ("rights_workflow",),
-                            ("verifier",),
-                            ("human_approval",),
-                        )]],
-                        value="全部",
-                        label="节点",
+                with gr.Tab("权益任务", id="rights"):
+                    rights_json = gr.JSON(
+                        label="送达日期、Deadlines、任务、补证、复核草稿"
                     )
-                    audit_event = gr.Textbox(
-                        value="全部", label="事件类型（全部或精确值）"
-                    )
-                    audit_result = gr.Textbox(
-                        value="全部", label="结果（全部或精确值）"
-                    )
-                    audit_refresh = gr.Button("刷新审计")
-                audit_table = gr.Dataframe(
-                    headers=AUDIT_HEADERS,
-                    datatype=["str"] * len(AUDIT_HEADERS),
-                    interactive=False,
-                    wrap=True,
-                )
 
-            with gr.Tab("8 · 导出报告", id="report"):
-                gr.Markdown(
-                    "报告包含案件摘要、证据链、责任与赔偿分层、权益期限、"
-                    "复核草稿、Verifier/Policy Gate、审批、法律引用、审计与免责声明。"
-                )
-                export_button = gr.Button(
-                    "生成 Markdown + HTML 完整报告", variant="primary"
-                )
-                with gr.Row():
-                    markdown_report = gr.File(label="Markdown")
-                    html_report = gr.File(label="HTML")
-                raw_state = gr.JSON(label="当前真实 CaseState（调试/验收）")
+                with gr.Tab("人工批准", id="approval"):
+                    approval_json = gr.JSON(
+                        label="待审批文书 / Policy Gate / 变更摘要"
+                    )
+                    with gr.Row():
+                        approval_decision = gr.Radio(
+                            [
+                                ("批准供人工提交", "approved"),
+                                ("拒绝", "rejected"),
+                                ("要求修改", "changes_requested"),
+                            ],
+                            value="changes_requested",
+                            label="决定",
+                        )
+                        approver = gr.Textbox(label="审批人")
+                    approval_comments = gr.Textbox(
+                        label="审批意见", lines=3
+                    )
+                    decide_button = gr.Button(
+                        "记录人工决定", variant="primary"
+                    )
+
+                with gr.Tab("审计日志", id="audit"):
+                    with gr.Row():
+                        audit_node = gr.Dropdown(
+                            [
+                                "全部",
+                                "intake",
+                                "evidence",
+                                "legal_retrieval",
+                                "vehicle_nature",
+                                "liability",
+                                "rights_workflow",
+                                "verifier",
+                                "human_approval",
+                            ],
+                            value="全部",
+                            label="节点",
+                        )
+                        audit_event = gr.Textbox(
+                            value="全部",
+                            label="事件类型（全部或精确值）",
+                        )
+                        audit_result = gr.Textbox(
+                            value="全部",
+                            label="结果（全部或精确值）",
+                        )
+                        audit_refresh = gr.Button("刷新审计")
+                    audit_table = gr.Dataframe(
+                        headers=AUDIT_HEADERS,
+                        datatype=["str"] * len(AUDIT_HEADERS),
+                        interactive=False,
+                        wrap=True,
+                    )
+
+                with gr.Tab("导出报告", id="report"):
+                    gr.Markdown(
+                        "报告包含案件摘要、证据链、责任与赔偿分层、权益期限、"
+                        "复核草稿、Verifier/Policy Gate、审批、法律引用、审计与免责声明。"
+                    )
+                    export_button = gr.Button(
+                        "生成 Markdown + HTML 完整报告",
+                        variant="primary",
+                    )
+                    with gr.Row():
+                        markdown_report = gr.File(label="Markdown")
+                        html_report = gr.File(label="HTML")
+                    raw_state = gr.JSON(
+                        label="当前真实 CaseState（调试/验收）"
+                    )
 
         load_outputs = [
             case_id_state,
@@ -714,6 +1059,11 @@ def build_app(
             jurisdiction,
             party_role,
             delivery_date,
+            owner_overview,
+            owner_next_action,
+            owner_task_table,
+            owner_task_choice,
+            owner_material_table,
             source_table,
             progress_table,
             progress_overview_json,
@@ -731,6 +1081,11 @@ def build_app(
             [selected_case, mode],
             load_outputs,
         )
+        owner_refresh.click(
+            controller.load_case,
+            [selected_case, mode],
+            load_outputs,
+        )
         if initial_case_id:
             app.load(
                 controller.load_case,
@@ -741,6 +1096,16 @@ def build_app(
             controller.load_case,
             [selected_case, mode],
             load_outputs,
+        )
+        case_id_state.change(
+            lambda case_id: case_id,
+            [case_id_state],
+            [professional_case_id],
+        )
+        thread_id_state.change(
+            lambda thread_id: thread_id,
+            [thread_id_state],
+            [professional_thread_id],
         )
         case_create_inputs = [
             accident_time,
@@ -784,10 +1149,74 @@ def build_app(
             [case_id_state, mode],
             load_outputs,
         )
+        owner_load_fixture_event = owner_load_fixture.click(
+            controller.seed_fixture,
+            [owner_fixture],
+            [
+                case_id_state,
+                thread_id_state,
+                source_table,
+                selected_case,
+                notice,
+            ],
+        )
+        owner_load_fixture_event.then(
+            controller.load_case,
+            [case_id_state, mode],
+            load_outputs,
+        )
+        owner_create_event = owner_create_case.click(
+            controller.create_case,
+            [
+                owner_accident_time,
+                owner_location,
+                gr.State("CN"),
+                gr.State(PartyRole.INSURED_DRIVER.value),
+                owner_delivery_date,
+                owner_upload_files,
+                owner_material_role,
+            ],
+            case_create_outputs,
+        )
+        owner_create_event.then(
+            controller.load_case,
+            [case_id_state, mode],
+            load_outputs,
+        )
         add_files.click(
             controller.add_files,
             [case_id_state, upload_files, default_role],
             [source_table, notice],
+        )
+        owner_add_files.click(
+            controller.add_collaboration_files,
+            [
+                case_id_state,
+                owner_upload_files,
+                owner_material_role,
+                material_provider,
+            ],
+            [owner_material_table, source_table, notice],
+        )
+        owner_complete_task.click(
+            controller.complete_owner_task,
+            [case_id_state, owner_task_choice, workflow_state],
+            [
+                owner_task_table,
+                owner_task_choice,
+                owner_next_action,
+                notice,
+            ],
+        )
+        generate_communication.click(
+            controller.generate_communication,
+            [communication_target, workflow_state],
+            [communication_script],
+        )
+        save_communication.click(
+            controller.record_communication,
+            [case_id_state, communication_target, communication_result],
+            [notice],
         )
         correct_role.click(
             controller.change_role,
@@ -802,6 +1231,11 @@ def build_app(
 
         workflow_outputs = [
             thread_id_state,
+            owner_overview,
+            owner_next_action,
+            owner_task_table,
+            owner_task_choice,
+            owner_material_table,
             progress_table,
             progress_overview_json,
             workflow_state,
@@ -811,6 +1245,13 @@ def build_app(
             audit_table,
             notice,
         ]
+        owner_start.click(
+            controller.start,
+            [case_id_state, mode],
+            workflow_outputs,
+            concurrency_limit=1,
+            concurrency_id="workflow",
+        )
         start_button.click(
             controller.start,
             [case_id_state, mode],

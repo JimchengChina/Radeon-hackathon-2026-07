@@ -10,8 +10,9 @@ Golden Case：`CASE-GOLDEN-DEMO`
 
 ## 1. 结论
 
-本阶段 P0 范围已完成：Gradio Blocks 工作台、真实 CaseState/Graph 状态
-驱动、八个页签、SQLite checkpoint 恢复、一键 mock 演示、本地 vLLM
+本阶段 P0 范围已完成：面向车主的三页 Gradio Blocks 主界面、真实
+CaseState/Graph 状态驱动、折叠式八页专业工作台、SQLite checkpoint
+恢复、一键 mock 演示、本地 vLLM
 入口自检、Golden Case 全链路、三类故障注入、Markdown/HTML 报告和自动化
 测试均已落地。
 
@@ -87,8 +88,8 @@ Golden Case：`CASE-GOLDEN-DEMO`
 ## 6. 自动化验证
 
 - Ruff：通过；
-- mypy：96 个源文件通过；
-- pytest：112 项全部通过，耗时 58.23 秒；
+- mypy：81 个源文件通过；
+- pytest：117 项收集，116 项通过、1 项按环境条件跳过；
 - UI 单测：案件创建、进度 VM、时间线、责任、权益、审批、报告均覆盖；
 - E2E：Golden Case、checkpoint resume、三类 failure fallback、demo 脚本；
 - `run_demo.sh` 实际 loopback 启动测试通过，冷启动约 31.13 秒；
@@ -163,3 +164,26 @@ TestClient 弃用提示，无失败或跳过。
 - 审计正文脱敏；
 - 没有删除既有索引、checkpoint、模型、持久卷、demo 数据或历史报告；
 - 本阶段只创建本地分支和本地提交，未 push 或同步第三端。
+
+## 11. 车主主界面重构
+
+用户现场体验后，确认产品关系应为：车主是主要使用者，保险公司负责协助
+补件、核对和提醒，法律/理赔专家只处理争议与例外。原八页技术界面因此
+调整为默认折叠的“保险公司 / 专业工作台”，车主首屏只保留：
+
+1. 案件概览：状态、首选责任方案、车辆属性、期限和关键事实；
+2. 权益行动：一个最紧急行动、完整任务清单、三类沟通草稿与沟通记录；
+3. 案件材料：车主/保险公司协作补件及提供方审计。
+
+主界面不展示 case/thread、Fact/Evidence/Law ID、inputs hash、checkpoint 或
+Policy Gate 等技术字段，但所有内容仍直接读取同一真实 CaseState。新增
+的任务完成、协作补件和沟通结果均追加审计事件，不修改原始证据，也不
+触发任何外部发送。
+
+隔离数据副本的真实浏览器验收确认：
+
+- 默认只显示三个车主入口，Golden Case 自动恢复；
+- 当前责任方案、88.6% 支持度、车辆属性和 7 月 31 日期限正确显示；
+- 沟通助手生成交管部门沟通草稿，并明确“核对后由本人发送”；
+- 案件材料显示分类和提供方；
+- 专业工作台默认折叠且完整保留。

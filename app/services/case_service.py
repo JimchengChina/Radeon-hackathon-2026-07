@@ -26,6 +26,9 @@ SHANGHAI = ZoneInfo("Asia/Shanghai")
 METADATA_EVENT = "case_metadata_saved"
 THREAD_EVENT = "workflow_thread_registered"
 RECONSTRUCTION_EVENT = "ui_reconstruction_completed"
+COLLABORATION_EVENT = "collaboration_material_added"
+OWNER_TASK_EVENT = "owner_task_status_updated"
+OWNER_COMMUNICATION_EVENT = "owner_communication_recorded"
 
 
 def now_shanghai() -> datetime:
@@ -176,6 +179,64 @@ class CaseService:
                 original_name=path.name,
             )
         return self.sources(case_id)
+
+    def record_collaboration_materials(
+        self,
+        case_id: str,
+        source_ids: Iterable[str],
+        *,
+        provider: str,
+    ) -> str:
+        """Record who supplied materials without changing the evidence itself."""
+        return self.workspace.store(case_id).audit(
+            case_id,
+            COLLABORATION_EVENT,
+            {
+                "source_ids": list(source_ids),
+                "provider": provider,
+                "status": "recorded",
+            },
+            "vehicle_owner_ui",
+        )
+
+    def record_owner_task_status(
+        self,
+        case_id: str,
+        task_id: str,
+        *,
+        status: str,
+    ) -> str:
+        if status not in {"completed", "in_progress", "dismissed"}:
+            raise ValueError("不支持的任务状态。")
+        return self.workspace.store(case_id).audit(
+            case_id,
+            OWNER_TASK_EVENT,
+            {
+                "task_id": task_id,
+                "status": status,
+            },
+            "vehicle_owner",
+        )
+
+    def record_owner_communication(
+        self,
+        case_id: str,
+        *,
+        target: str,
+        result: str,
+    ) -> str:
+        """Store a short outcome, never an automated external submission."""
+        return self.workspace.store(case_id).audit(
+            case_id,
+            OWNER_COMMUNICATION_EVENT,
+            {
+                "target": target,
+                "result": result.strip(),
+                "status": "recorded",
+                "external_submission": False,
+            },
+            "vehicle_owner",
+        )
 
     def update_source_role(
         self, case_id: str, source_id: str, role: SourceRole | str

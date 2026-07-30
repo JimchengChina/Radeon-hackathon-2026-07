@@ -21,7 +21,11 @@ def test_load_case_populates_metadata_fields(golden_ui_runtime):
     assert loaded[4] == "CN"
     assert loaded[5] == "insured_driver"
     assert loaded[6] == "2026-07-28"
-    assert loaded[-1] == "已加载 `CASE-GOLDEN-DEMO`。"
+    assert "分析完成" in loaded[7]
+    assert "准备道路交通事故认定复核材料" in loaded[8]
+    assert loaded[9]
+    assert loaded[11]
+    assert loaded[-1] == "当前事故已恢复。"
 
 
 def test_repeated_case_listing_does_not_leak_file_descriptors(tmp_path):
