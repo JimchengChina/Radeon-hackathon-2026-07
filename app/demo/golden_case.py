@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app.demo.business_cases import seed_experience_case
+from app.demo.business_cases import repair_experience_case_pdfs, seed_experience_case
 from app.evidence.workspace import CaseWorkspace
 from app.schemas.evidence import (
     EvidenceNode,
@@ -29,10 +29,12 @@ def seed_golden_case(
 ) -> str:
     try:
         store = workspace.store(case_id)
-        if any(
+        ready = any(
             event["event_type"] == "golden_demo_case_ready"
             for event in store.list_audit_events(case_id)
-        ):
+        )
+        repair_experience_case_pdfs(workspace, case_id, "demo_a")
+        if ready:
             return case_id
     except KeyError:
         seed_experience_case(

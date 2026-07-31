@@ -12,6 +12,10 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
+from app.demo.business_cases import (
+    is_complete_synthetic_pdf,
+    repair_existing_experience_cases,
+)
 from app.demo.golden_case import GOLDEN_CASE_ID, seed_golden_case
 from app.evidence.model_client import LocalVLLMClient
 from app.schemas.ui import DoctorCheck, WorkflowMode
@@ -111,21 +115,42 @@ def run_checks(
     fixture_detail = ""
     try:
         service = CaseService(case_root)
+        repairs: dict[str, int] = {}
         if prepare:
             seed_golden_case(service.workspace)
+            repairs = repair_existing_experience_cases(
+                service.workspace,
+                service.case_ids(),
+            )
         fixture = service.export_case(GOLDEN_CASE_ID)
         kinds = {
             getattr(item["kind"], "value", item["kind"])
             for item in fixture["sources"]
         }
+        synthetic_pdfs = [
+            item
+            for item in service.workspace.store(GOLDEN_CASE_ID).list_sources(
+                GOLDEN_CASE_ID
+            )
+            if item.original_name.endswith("-synthetic.pdf")
+        ]
+        pdfs_valid = bool(synthetic_pdfs) and all(
+            is_complete_synthetic_pdf(
+                service.workspace.resolve_source(item).read_bytes()
+            )
+            for item in synthetic_pdfs
+        )
         fixture_ready = (
             {"pdf", "image", "video"} <= kinds
             and len(fixture["facts"]) > 0
             and len(fixture["timeline"]) >= 3
+            and pdfs_valid
         )
+        repaired_count = sum(repairs.values())
         fixture_detail = (
             f"{GOLDEN_CASE_ID}: {len(fixture['sources'])} sources, "
-            f"{len(fixture['facts'])} facts, {len(fixture['timeline'])} events"
+            f"{len(fixture['facts'])} facts, {len(fixture['timeline'])} events, "
+            f"valid_pdfs={len(synthetic_pdfs)}, repaired={repaired_count}"
         )
     except Exception as exc:
         fixture_detail = str(exc)

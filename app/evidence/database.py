@@ -251,6 +251,56 @@ class EvidenceStore:
             )
         return self.get_source(source_id)
 
+    def repair_synthetic_source_integrity(
+        self,
+        source_id: str,
+        *,
+        sha256: str,
+        size_bytes: int,
+        old_sha256: str,
+        old_size_bytes: int,
+    ) -> SourceFile:
+        """Update integrity metadata only for an explicitly synthetic fixture.
+
+        Real evidence is immutable. This narrow repair path exists solely to
+        migrate early demo PDFs that contained a signature but no valid PDF
+        object/xref structure.
+        """
+
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT * FROM source_files WHERE source_id = ?", (source_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(source_id)
+            if not str(row["original_name"]).endswith("-synthetic.pdf"):
+                raise PermissionError(
+                    "Only declared synthetic PDF fixtures may be repaired."
+                )
+            db.execute(
+                """
+                UPDATE source_files SET sha256 = ?, size_bytes = ?
+                WHERE source_id = ?
+                """,
+                (sha256, size_bytes, source_id),
+            )
+            self._audit_in_transaction(
+                db,
+                str(row["case_id"]),
+                "synthetic_pdf_repaired",
+                {
+                    "source_id": source_id,
+                    "original_name": row["original_name"],
+                    "old_sha256": old_sha256,
+                    "new_sha256": sha256,
+                    "old_size_bytes": old_size_bytes,
+                    "new_size_bytes": size_bytes,
+                    "synthetic": True,
+                },
+                "experience_fixture_repair",
+            )
+        return self.get_source(source_id)
+
     def add_node(self, node: EvidenceNode) -> None:
         with self.transaction() as db:
             db.execute(

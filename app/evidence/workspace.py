@@ -141,6 +141,50 @@ class CaseWorkspace:
             )
         return candidate
 
+    def repair_declared_synthetic_pdf(
+        self,
+        source: SourceFile,
+        content: bytes,
+    ) -> SourceFile:
+        """Repair a known synthetic PDF while preserving its evidence links."""
+
+        if (
+            source.kind is not SourceKind.PDF
+            or not source.original_name.endswith("-synthetic.pdf")
+        ):
+            raise PermissionError(
+                "Only declared synthetic PDF fixtures may be repaired."
+            )
+        identify_evidence(source.original_name, content[:64])
+        if not _has_complete_pdf_structure(content):
+            raise UnsupportedEvidence("Synthetic replacement is not a complete PDF.")
+
+        case_dir = self.case_dir(source.case_id)
+        destination = (case_dir / source.stored_path).resolve()
+        if case_dir not in destination.parents or not destination.is_file():
+            raise UnsupportedEvidence("Synthetic source path is not repairable.")
+        new_digest = hashlib.sha256(content).hexdigest()
+        if (
+            new_digest == source.sha256
+            and len(content) == source.size_bytes
+            and _sha256(destination) == source.sha256
+        ):
+            return source
+
+        previous = destination.read_bytes()
+        _atomic_write_bytes(content, destination)
+        try:
+            return self.store(source.case_id).repair_synthetic_source_integrity(
+                source.source_id,
+                sha256=new_digest,
+                size_bytes=len(content),
+                old_sha256=source.sha256,
+                old_size_bytes=source.size_bytes,
+            )
+        except Exception:
+            _atomic_write_bytes(previous, destination)
+            raise
+
 
 def sanitize_filename(name: str) -> str:
     basename = Path(name).name.replace("\x00", "")
@@ -234,3 +278,29 @@ def _atomic_copy(source: Path, destination: Path) -> None:
         os.replace(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _atomic_write_bytes(content: bytes, destination: Path) -> None:
+    file_descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".repair-", dir=destination.parent
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(file_descriptor, "wb") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _has_complete_pdf_structure(content: bytes) -> bool:
+    return (
+        len(content) >= 512
+        and content.startswith(b"%PDF-")
+        and b"\nxref\n" in content
+        and b"\ntrailer\n" in content
+        and b"\nstartxref\n" in content
+        and content.rstrip().endswith(b"%%EOF")
+    )
