@@ -384,11 +384,33 @@ class GradioController:
         target: str,
         procedure_stage: str,
         state: dict[str, Any],
-    ) -> str:
-        return owner_communication_script(
+    ) -> tuple[str, str]:
+        document = owner_communication_script(
             state or {},
             target,
             procedure_stage=procedure_stage,
+        )
+        title = next(
+            (line.strip() for line in document.splitlines() if line.strip()),
+            "沟通文书",
+        )
+        generated_at = datetime.now().astimezone().isoformat(timespec="milliseconds")
+        status = (
+            f"✅ 已生成 **{title}**  ·  沟通对象：**{target}**  ·  "
+            f"当前阶段：**{procedure_stage}**  ·  生成时间：`{generated_at}`\n\n"
+            "请核对正文后自行当面提交并使用 EMS 留存递送证据；系统不会自动发送。"
+        )
+        return document, status
+
+    @staticmethod
+    def mark_communication_stale(
+        target: str,
+        procedure_stage: str,
+    ) -> tuple[str, str]:
+        return (
+            "",
+            f"⚠️ 已切换为 **{target} / {procedure_stage}**。"
+            "原文书已清空，请点击 **“生成可用文书”** 生成与当前条件一致的新版本。",
         )
 
     def record_communication(
@@ -788,6 +810,10 @@ def build_app(
                     generate_communication = gr.Button(
                         "生成可用文书", variant="primary", scale=1
                     )
+                communication_status = gr.Markdown(
+                    "尚未生成文书。请选择沟通对象和车辆鉴定阶段后，"
+                    "点击 **“生成可用文书”**。"
+                )
                 communication_script = gr.Textbox(
                     label="申请书 / 沟通草稿（核对后由您本人使用）",
                     lines=16,
@@ -1357,17 +1383,17 @@ def build_app(
         generate_communication.click(
             controller.generate_communication,
             [communication_target, procedure_stage, workflow_state],
-            [communication_script],
+            [communication_script, communication_status],
         )
         communication_target.change(
-            controller.generate_communication,
-            [communication_target, procedure_stage, workflow_state],
-            [communication_script],
+            controller.mark_communication_stale,
+            [communication_target, procedure_stage],
+            [communication_script, communication_status],
         )
         procedure_stage.change(
-            controller.generate_communication,
-            [communication_target, procedure_stage, workflow_state],
-            [communication_script],
+            controller.mark_communication_stale,
+            [communication_target, procedure_stage],
+            [communication_script, communication_status],
         )
         save_communication.click(
             controller.record_communication,

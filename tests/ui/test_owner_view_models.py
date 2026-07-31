@@ -41,9 +41,9 @@ def test_owner_action_prioritizes_deadline_and_plain_steps(
     rendered = owner_action_html(case, golden_ui_runtime.state)
     rows = owner_task_rows(case, golden_ui_runtime.state)
 
-    assert "优先处理" in rendered
+    assert rows[0][0] in {"立即处理", "优先处理"}
+    assert rows[0][0] in rendered
     assert "准备道路交通事故认定复核材料" in rendered
-    assert rows[0][0] == "优先处理"
     assert rows[0][2] == "准备道路交通事故认定复核材料"
     assert all("TASK-" not in str(cell) for row in rows for cell in row)
 

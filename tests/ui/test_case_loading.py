@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from app.services.case_service import CaseService
@@ -96,6 +97,41 @@ def test_insurer_can_add_material_through_shared_case_service(
     )
     assert any(row[1] == supplement.name for row in source_rows)
     assert "已接收 1 份保险公司补充材料" in notice
+
+
+def test_communication_button_returns_document_and_visible_generation_status(
+    golden_ui_runtime,
+):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+
+    document, status = controller.generate_communication(
+        "交管部门",
+        "已进入法院诉讼",
+        golden_ui_runtime.state,
+    )
+
+    assert "《司法鉴定申请书》（提交受理法院）" in document
+    assert "已生成" in status
+    assert "交管部门" in status
+    assert "已进入法院诉讼" in status
+    assert re.search(r"生成时间：`\d{4}-\d{2}-\d{2}T", status)
+    assert "系统不会自动发送" in status
+
+
+def test_changing_communication_conditions_clears_stale_document():
+    document, status = GradioController.mark_communication_stale(
+        "交管部门",
+        "原鉴定遗漏事项或取得新材料",
+    )
+
+    assert document == ""
+    assert "原文书已清空" in status
+    assert "生成可用文书" in status
+    assert "原鉴定遗漏事项或取得新材料" in status
 
 
 def _open_file_descriptor_count() -> int:
