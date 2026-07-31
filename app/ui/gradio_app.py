@@ -187,16 +187,17 @@ class GradioController:
         choices: list[tuple[str, str]] = []
         for item in self.cases.list_cases():
             case_id = item.metadata.case_id
-            is_internal_fixture = (
-                case_id.startswith("CASE-EXP-") or case_id == "CASE-ORCHESTRATOR-DEMO"
-            )
             if (
-                is_internal_fixture
+                case_id == "CASE-ORCHESTRATOR-DEMO"
                 and not item.metadata.location
                 and item.metadata.accident_time is None
             ):
                 continue
-            location = item.metadata.location or "新建事故（地点待补充）"
+            location = (
+                "合成体验 · 主演示（Golden Demo）"
+                if case_id == "CASE-GOLDEN-DEMO"
+                else item.metadata.location or _case_location_fallback(case_id)
+            )
             accident_date = (
                 f"{item.metadata.accident_time:%m月%d日}"
                 if item.metadata.accident_time
@@ -645,7 +646,10 @@ class GradioController:
     def _case_dropdown(self, case_id: str):
         import gradio as gr
 
-        return gr.Dropdown(choices=self.case_choices(), value=case_id)
+        choices = self.case_choices()
+        if not any(value == case_id for _, value in choices):
+            choices.insert(0, (f"当前事故 · {case_id}", case_id))
+        return gr.Dropdown(choices=choices, value=case_id)
 
     @staticmethod
     def _evidence_dropdown(case: dict[str, Any]):
@@ -705,11 +709,7 @@ def build_app(
         cases, workflows, ReportService(cases, selected_report_root)
     )
     initial_case_choices = controller.case_choices()
-    initial_case_id = (
-        "CASE-GOLDEN-DEMO"
-        if any(value == "CASE-GOLDEN-DEMO" for _, value in initial_case_choices)
-        else (initial_case_choices[0][1] if initial_case_choices else None)
-    )
+    initial_case_id = _select_initial_case(initial_case_choices)
     default_mode = os.getenv("MODEL_MODE", "mock")
     if default_mode not in {item.value for item in WorkflowMode}:
         default_mode = "mock"
@@ -723,9 +723,14 @@ def build_app(
             <p>帮车主看清责任、抓住期限，并一步步完成取证、沟通与复核准备。
             保险公司可协助补充材料，所有对外行动都由车主本人确认。</p></section>"""
         )
+        gr.Markdown(
+            "### 我的事故\n"
+            "这里选中的事故决定下方显示的材料、分析和权益行动。"
+            "新事故可在 **案件材料 → 这是一起新事故？** 中创建。"
+        )
         with gr.Row():
             selected_case = gr.Dropdown(
-                label="我的事故",
+                label="当前处理的事故",
                 choices=initial_case_choices,
                 value=initial_case_id,
                 allow_custom_value=False,
@@ -739,19 +744,32 @@ def build_app(
             )
             thread_id_state = gr.Textbox(interactive=False, visible=False)
             owner_refresh = gr.Button("刷新当前事故", variant="secondary", scale=1)
-        with gr.Row():
-            owner_fixture = gr.Dropdown(
-                [
-                    ("主演示：机动车与两轮电动车碰撞", "golden"),
-                    ("边界案例：证据不足", "demo_b"),
-                    ("边界案例：事实冲突", "demo_c"),
-                ],
-                value="golden",
-                label="快速体验",
-                scale=5,
+        with gr.Accordion(
+            "还没有真实事故？使用合成案例快速体验",
+            open=False,
+            elem_classes=["experience-entry"],
+        ):
+            gr.Markdown(
+                "快速体验只会创建带有 **合成体验** 标识的示范案件。"
+                "载入后会加入上方“我的事故”，不会覆盖已有真实案件或材料。"
             )
-            owner_load_fixture = gr.Button("载入体验案例", variant="primary", scale=1)
-        notice = gr.Markdown("请选择事故，或载入体验案例。")
+            with gr.Row():
+                owner_fixture = gr.Dropdown(
+                    [
+                        ("主演示：完整走通分析与行动", "golden"),
+                        ("边界案例：证据不足", "demo_b"),
+                        ("边界案例：事实冲突", "demo_c"),
+                    ],
+                    value="golden",
+                    label="选择一个合成案例",
+                    scale=5,
+                )
+                owner_load_fixture = gr.Button(
+                    "加入“我的事故”并打开",
+                    variant="secondary",
+                    scale=1,
+                )
+        notice = gr.Markdown("请选择上方事故继续处理。")
         workflow_state = gr.State({})
 
         with gr.Tabs():
@@ -1609,6 +1627,34 @@ def _human_bytes(size: int) -> str:
             return f"{value:.1f} {unit}"
         value /= 1024
     return f"{value:.1f} GB"
+
+
+def _case_location_fallback(case_id: str) -> str:
+    experience_labels = {
+        "CASE-EXP-A-": "合成体验 · 材料较完整",
+        "CASE-EXP-B-": "合成体验 · 车辆属性证据不足",
+        "CASE-EXP-C-": "合成体验 · 材料相互冲突",
+    }
+    for prefix, label in experience_labels.items():
+        if case_id.startswith(prefix):
+            return label
+    return "新建事故（地点待补充）"
+
+
+def _select_initial_case(choices: list[tuple[str, str]]) -> str | None:
+    real_case = next(
+        (
+            value
+            for _, value in choices
+            if value != "CASE-GOLDEN-DEMO" and not value.startswith("CASE-EXP-")
+        ),
+        None,
+    )
+    if real_case:
+        return real_case
+    if any(value == "CASE-GOLDEN-DEMO" for _, value in choices):
+        return "CASE-GOLDEN-DEMO"
+    return choices[0][1] if choices else None
 
 
 if __name__ == "__main__":

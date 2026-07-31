@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any, cast
 
+from app.demo.business_cases import seed_experience_case
 from app.services.case_service import CaseService
-from app.ui.gradio_app import GradioController
+from app.ui.gradio_app import GradioController, _select_initial_case
 
 
 def test_load_case_populates_metadata_fields(golden_ui_runtime):
@@ -132,6 +134,74 @@ def test_changing_communication_conditions_clears_stale_document():
     assert "原文书已清空" in status
     assert "生成可用文书" in status
     assert "原鉴定遗漏事项或取得新材料" in status
+
+
+def test_experience_case_metadata_keeps_loaded_case_in_my_accidents(tmp_path):
+    service = CaseService(tmp_path / "cases")
+    case_id, _ = seed_experience_case(service.workspace, "demo_c")
+    controller = GradioController(
+        service,
+        cast(Any, None),
+        cast(Any, None),
+    )
+
+    metadata = service.metadata(case_id)
+    choices = controller.case_choices()
+
+    assert metadata.location == "合成体验 · 材料相互冲突"
+    assert metadata.accident_time is not None
+    assert any(value == case_id for _, value in choices)
+
+
+def test_legacy_experience_case_without_metadata_remains_selectable(tmp_path):
+    service = CaseService(tmp_path / "cases")
+    case_id = service.workspace.create_case("CASE-EXP-C-LEGACY")
+    controller = GradioController(
+        service,
+        cast(Any, None),
+        cast(Any, None),
+    )
+
+    choices = controller.case_choices()
+
+    label = next(label for label, value in choices if value == case_id)
+    assert "合成体验" in label
+    assert "材料相互冲突" in label
+
+
+def test_real_case_is_preferred_over_experience_cases_on_startup():
+    choices = [
+        ("合成体验 · 材料相互冲突 · 07月20日", "CASE-EXP-C-12345678"),
+        ("合成路口 · Golden Demo · 07月20日", "CASE-GOLDEN-DEMO"),
+        ("中山路与人民路路口 · 07月30日", "CASE-20260730-REAL0001"),
+    ]
+
+    assert _select_initial_case(choices) == "CASE-20260730-REAL0001"
+
+
+def test_golden_case_is_startup_fallback_when_only_experience_cases_exist():
+    choices = [
+        ("合成体验 · 材料相互冲突 · 07月20日", "CASE-EXP-C-12345678"),
+        ("合成路口 · Golden Demo · 07月20日", "CASE-GOLDEN-DEMO"),
+    ]
+
+    assert _select_initial_case(choices) == "CASE-GOLDEN-DEMO"
+
+
+def test_golden_case_is_clearly_labeled_as_synthetic(golden_ui_runtime):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+
+    label = next(
+        label
+        for label, value in controller.case_choices()
+        if value == "CASE-GOLDEN-DEMO"
+    )
+
+    assert label.startswith("合成体验 · 主演示")
 
 
 def _open_file_descriptor_count() -> int:

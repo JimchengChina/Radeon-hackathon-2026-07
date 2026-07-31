@@ -9,6 +9,8 @@ from __future__ import annotations
 import tempfile
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from app.evidence.workspace import CaseWorkspace
 from app.schemas.evidence import (
@@ -39,6 +41,9 @@ class ExperienceScenario:
             "description": self.description,
             "expected_effect": self.expected_effect,
         }
+
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 
 SCENARIOS: dict[str, ExperienceScenario] = {
@@ -229,6 +234,22 @@ def seed_experience_case(
     selected_case_id = case_id or f"CASE-EXP-{scenario.short_label}-{suffix}"
     workspace.create_case(selected_case_id)
     store = workspace.store(selected_case_id)
+    now = datetime.now(SHANGHAI)
+    store.audit(
+        selected_case_id,
+        "case_metadata_saved",
+        {
+            "case_id": selected_case_id,
+            "accident_time": "2026-07-20T08:30:00+08:00",
+            "location": f"合成体验 · {scenario.title}",
+            "jurisdiction": "CN",
+            "party_role": "insured_driver",
+            "manual_delivery_date": ("2026-07-28" if scenario_id == "demo_a" else None),
+            "created_at": now.isoformat(),
+            "updated_at": now.isoformat(),
+        },
+        "experience_fixture",
+    )
     node_ids: list[str] = []
 
     for index, role in enumerate(scenario.roles, start=1):
@@ -288,9 +309,7 @@ def seed_experience_case(
                     conflict_id=f"CONFLICT-{selected_case_id}-{index:02d}",
                     case_id=selected_case_id,
                     subject="两轮车辆",
-                    predicate=(
-                        "登记类型" if index == 1 else "驶入方向"
-                    ),
+                    predicate=("登记类型" if index == 1 else "驶入方向"),
                     fact_ids=tuple(
                         f"FACT-{selected_case_id}-{fact_index:03d}"
                         for fact_index in fact_indexes
