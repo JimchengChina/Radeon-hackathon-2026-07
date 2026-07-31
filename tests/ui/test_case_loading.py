@@ -32,7 +32,7 @@ def test_load_case_populates_metadata_fields(golden_ui_runtime):
     assert "保险协作摘要" in loaded[13]
     assert loaded[14]
     assert "文书审核" in loaded[16]
-    assert loaded[-1] == "当前事故已恢复。"
+    assert loaded[-1].startswith("已打开当前事故")
 
 
 def test_repeated_case_listing_does_not_leak_file_descriptors(tmp_path):
@@ -146,7 +146,7 @@ def test_experience_case_metadata_keeps_loaded_case_in_my_accidents(tmp_path):
     )
 
     metadata = service.metadata(case_id)
-    choices = controller.case_choices()
+    choices = controller.case_choices(include_case_id=case_id)
 
     assert metadata.location == "合成体验 · 材料相互冲突"
     assert metadata.accident_time is not None
@@ -162,7 +162,7 @@ def test_legacy_experience_case_without_metadata_remains_selectable(tmp_path):
         cast(Any, None),
     )
 
-    choices = controller.case_choices()
+    choices = controller.case_choices(include_case_id=case_id)
 
     label = next(label for label, value in choices if value == case_id)
     assert "合成体验" in label
@@ -197,11 +197,48 @@ def test_golden_case_is_clearly_labeled_as_synthetic(golden_ui_runtime):
 
     label = next(
         label
-        for label, value in controller.case_choices()
+        for label, value in controller.case_choices(include_case_id="CASE-GOLDEN-DEMO")
         if value == "CASE-GOLDEN-DEMO"
     )
 
     assert label.startswith("合成体验 · 主演示")
+
+
+def test_case_picker_hides_other_experience_cases(tmp_path):
+    service = CaseService(tmp_path / "cases")
+    current_case_id, _ = seed_experience_case(service.workspace, "demo_b")
+    hidden_case_id, _ = seed_experience_case(service.workspace, "demo_c")
+    service.create_case(
+        case_id="CASE-REAL-001",
+        location="人民路与中山路路口",
+    )
+    controller = GradioController(service, cast(Any, None), cast(Any, None))
+
+    values = {
+        value for _, value in controller.case_choices(include_case_id=current_case_id)
+    }
+
+    assert current_case_id in values
+    assert hidden_case_id not in values
+    assert "CASE-REAL-001" in values
+
+
+def test_material_row_opens_the_immutable_stored_file(golden_ui_runtime):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+    expected = golden_ui_runtime.cases.sources(golden_ui_runtime.case_id)[0]
+
+    path, note = controller.preview_material_row(
+        golden_ui_runtime.case_id,
+        (0, 0),
+    )
+
+    assert path is not None
+    assert Path(path).is_file()
+    assert expected.original_name in note
 
 
 def _open_file_descriptor_count() -> int:

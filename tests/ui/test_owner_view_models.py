@@ -89,6 +89,8 @@ def test_owner_materials_show_collaboration_provider(
     matching = next(row for row in rows if row[2] == "保险公司补充")
     assert matching[0]
     assert len(matching) == 4
+    assert matching[3] == "已保存，可查看"
+    assert any("合成示例" in row[0] for row in rows)
     categories = {row[1] for row in rows}
     assert "车辆技术参数" in categories
     assert "医疗材料" in categories

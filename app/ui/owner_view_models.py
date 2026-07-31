@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from html import escape
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -160,7 +161,7 @@ def owner_action_html(case: dict[str, Any], state: dict[str, Any]) -> str:
             return """
             <section class="next-action empty">
               <span class="eyebrow">现在要做什么</span>
-              <h2>先开始事故分析</h2>
+              <h2>先分析这起事故</h2>
               <p>系统会检查材料、责任方案和法定期限，然后只把最重要的下一步交给您。</p>
             </section>
             """
@@ -323,23 +324,37 @@ def owner_material_rows(case: dict[str, Any]) -> list[list[Any]]:
         for source_id in payload.get("source_ids", []):
             providers[str(source_id)] = provider
     synthetic = str(case.get("metadata", {}).get("location", "")).startswith("合成")
+    role_totals: dict[str, int] = {}
+    for source in case.get("sources", []):
+        role = str(_enum_value(source.get("role") or "other"))
+        role_totals[role] = role_totals.get(role, 0) + 1
+    role_counts: dict[str, int] = {}
     rows: list[list[Any]] = []
     for source in case.get("sources", []):
         source_id = str(source.get("source_id") or "")
         raw_status = str(_enum_value(source.get("status") or ""))
         status = {
-            "registered": "待处理",
-            "processing": "整理中",
-            "parsed": "已整理",
-            "failed": "处理失败",
-        }.get(raw_status, raw_status or "已接收")
+            "registered": "已保存，可查看",
+            "processing": "正在读取内容",
+            "parsed": "已读取，可用于分析",
+            "failed": "读取失败，原文件仍保留",
+        }.get(raw_status, "已保存，可查看")
+        role = str(_enum_value(source.get("role") or "other"))
+        role_label = MATERIAL_ROLE_LABELS.get(
+            role,
+            str(_enum_value(source.get("role") or "其他材料")),
+        )
+        role_counts[role] = role_counts.get(role, 0) + 1
         rows.append(
             [
-                source.get("original_name", ""),
-                MATERIAL_ROLE_LABELS.get(
-                    str(_enum_value(source.get("role") or "other")),
-                    str(_enum_value(source.get("role") or "其他材料")),
+                _material_display_name(
+                    source,
+                    role_label,
+                    synthetic=synthetic and source_id not in providers,
+                    sequence=role_counts[role],
+                    total=role_totals[role],
                 ),
+                role_label,
                 providers.get(
                     source_id,
                     "合成演示材料" if synthetic else "提供方待确认",
@@ -348,6 +363,22 @@ def owner_material_rows(case: dict[str, Any]) -> list[list[Any]]:
             ]
         )
     return rows
+
+
+def _material_display_name(
+    source: dict[str, Any],
+    role_label: str,
+    *,
+    synthetic: bool,
+    sequence: int,
+    total: int,
+) -> str:
+    original_name = str(source.get("original_name") or "未命名材料")
+    if not synthetic:
+        return original_name
+    suffix = Path(original_name).suffix.lower()
+    sequence_label = f" {sequence}" if total > 1 else ""
+    return f"{role_label}（合成示例{sequence_label}）{suffix}"
 
 
 def owner_communication_script(
@@ -736,7 +767,10 @@ def _insurer_completion_standard(task_type: str) -> str:
 
 def _case_status(state: dict[str, Any]) -> tuple[str, str]:
     if not state:
-        return "等待开始分析", "材料已保存后，点击“开始事故分析”即可继续。"
+        return (
+            "等待分析",
+            "材料已保存后，点击“分析 / 更新当前事故”即可继续。",
+        )
     current = str(state.get("current_node") or "")
     if state.get("errors"):
         return (

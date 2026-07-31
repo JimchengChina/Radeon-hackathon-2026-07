@@ -90,7 +90,7 @@ OWNER_TASK_HEADERS = [
     "建议步骤",
     "谁来协助",
 ]
-OWNER_MATERIAL_HEADERS = ["材料", "分类", "提供方", "状态"]
+OWNER_MATERIAL_HEADERS = ["材料（点击查看）", "分类", "提供方", "文件情况"]
 INSURER_TASK_HEADERS = [
     "协助车主完成",
     "什么时候前",
@@ -109,8 +109,14 @@ CSS = """
 .hero p { margin: 0; opacity: .9; font-size: 16px; }
 .safety { border-left: 4px solid #d99a32; padding: 12px 16px;
   background: #fff3d9; border-radius: 8px; }
-.owner-case-picker { background: white; border: 1px solid #e1e7e2;
+.case-home { background: white; border: 2px solid #0d6b4f; border-radius: 18px;
+  padding: 18px 20px; margin-bottom: 12px; box-shadow: 0 5px 18px #163b2c12; }
+.case-home h3 { margin: 0 0 5px; color: var(--brand); font-size: 22px; }
+.case-home p { margin: 0; color: var(--muted); }
+.owner-case-picker { background: white; border: 2px solid #8bb6a7;
   border-radius: 15px; padding: 12px 14px; }
+.key-action button { min-height: 50px; font-weight: 750; font-size: 15px; }
+.material-help { background: #edf6f1; border-radius: 10px; padding: 10px 13px; }
 .owner-overview { display: grid; gap: 16px; }
 .owner-status, .next-action { background: white; border: 1px solid #dfe6e1;
   border-radius: 18px; padding: 22px 24px; box-shadow: 0 8px 22px rgba(25,58,47,.05); }
@@ -183,10 +189,17 @@ class GradioController:
         self.workflows = workflow_service
         self.reports = report_service
 
-    def case_choices(self) -> list[tuple[str, str]]:
+    def case_choices(
+        self, *, include_case_id: str | None = None
+    ) -> list[tuple[str, str]]:
         choices: list[tuple[str, str]] = []
         for item in self.cases.list_cases():
             case_id = item.metadata.case_id
+            is_experience_case = case_id == "CASE-GOLDEN-DEMO" or case_id.startswith(
+                "CASE-EXP-"
+            )
+            if is_experience_case and case_id != include_case_id:
+                continue
             if (
                 case_id == "CASE-ORCHESTRATOR-DEMO"
                 and not item.metadata.location
@@ -310,7 +323,11 @@ class GradioController:
             approval_view(state),
             audit_rows(case),
             state,
-            "当前事故已恢复。",
+            None,
+            "尚未选择材料。点击上方表格中的材料名称查看原文件。",
+            None,
+            "尚未选择材料。点击上方表格中的材料名称查看原文件。",
+            ("已打开当前事故。可直接查看已有结果；只有补充了新材料时才需要重新分析。"),
         )
 
     def add_collaboration_files(
@@ -510,6 +527,30 @@ class GradioController:
         video = str(path) if source.kind.value == "video" else None
         return str(path), image, video, source.to_dict()
 
+    def preview_material_row(
+        self,
+        case_id: str,
+        selected_index: Any,
+    ) -> tuple[str | None, str]:
+        if not case_id:
+            return None, "请先选择事故。"
+        row_index = (
+            selected_index[0]
+            if isinstance(selected_index, (list, tuple))
+            else selected_index
+        )
+        try:
+            source = self.cases.sources(case_id)[int(row_index)]
+        except (IndexError, TypeError, ValueError):
+            return None, "没有找到这份材料，请刷新当前事故后重试。"
+        stored = self.cases.workspace.store(case_id).get_source(source.source_id)
+        path = self.cases.workspace.resolve_source(stored)
+        return (
+            str(path),
+            f"已选中 **{source.original_name}**。"
+            "点击下方文件卡片或右侧下载箭头，即可查看或保存原文件。",
+        )
+
     def decide(
         self,
         thread_id: str,
@@ -646,7 +687,7 @@ class GradioController:
     def _case_dropdown(self, case_id: str):
         import gradio as gr
 
-        choices = self.case_choices()
+        choices = self.case_choices(include_case_id=case_id)
         if not any(value == case_id for _, value in choices):
             choices.insert(0, (f"当前事故 · {case_id}", case_id))
         return gr.Dropdown(choices=choices, value=case_id)
@@ -708,8 +749,11 @@ def build_app(
     controller = GradioController(
         cases, workflows, ReportService(cases, selected_report_root)
     )
-    initial_case_choices = controller.case_choices()
-    initial_case_id = _select_initial_case(initial_case_choices)
+    real_case_choices = controller.case_choices()
+    initial_case_id = _select_initial_case(real_case_choices)
+    if initial_case_id is None and "CASE-GOLDEN-DEMO" in cases.case_ids():
+        initial_case_id = "CASE-GOLDEN-DEMO"
+    initial_case_choices = controller.case_choices(include_case_id=initial_case_id)
     default_mode = os.getenv("MODEL_MODE", "mock")
     if default_mode not in {item.value for item in WorkflowMode}:
         default_mode = "mock"
@@ -723,14 +767,14 @@ def build_app(
             <p>帮车主看清责任、抓住期限，并一步步完成取证、沟通与复核准备。
             保险公司可协助补充材料，所有对外行动都由车主本人确认。</p></section>"""
         )
-        gr.Markdown(
-            "### 我的事故\n"
-            "这里选中的事故决定下方显示的材料、分析和权益行动。"
-            "新事故可在 **案件材料 → 这是一起新事故？** 中创建。"
+        gr.HTML(
+            """<section class="case-home"><h3>我的事故</h3>
+            <p>这里是您正在处理的事故。下方只显示真实事故和当前打开的体验案例；
+            新事故可在“案件材料”中创建。</p></section>"""
         )
         with gr.Row():
             selected_case = gr.Dropdown(
-                label="当前处理的事故",
+                label="我的事故（当前打开）",
                 choices=initial_case_choices,
                 value=initial_case_id,
                 allow_custom_value=False,
@@ -743,7 +787,12 @@ def build_app(
                 visible=False,
             )
             thread_id_state = gr.Textbox(interactive=False, visible=False)
-            owner_refresh = gr.Button("刷新当前事故", variant="secondary", scale=1)
+            owner_refresh = gr.Button(
+                "刷新当前事故",
+                variant="primary",
+                scale=1,
+                elem_classes=["key-action"],
+            )
         with gr.Accordion(
             "还没有真实事故？使用合成案例快速体验",
             open=False,
@@ -751,7 +800,8 @@ def build_app(
         ):
             gr.Markdown(
                 "快速体验只会创建带有 **合成体验** 标识的示范案件。"
-                "载入后会加入上方“我的事故”，不会覆盖已有真实案件或材料。"
+                "打开后它会成为当前体验案例；其他体验案例不会挤满“我的事故”。"
+                "它不会覆盖真实事故或材料。"
             )
             with gr.Row():
                 owner_fixture = gr.Dropdown(
@@ -766,8 +816,9 @@ def build_app(
                 )
                 owner_load_fixture = gr.Button(
                     "加入“我的事故”并打开",
-                    variant="secondary",
+                    variant="primary",
                     scale=1,
+                    elem_classes=["key-action"],
                 )
         notice = gr.Markdown("请选择上方事故继续处理。")
         workflow_state = gr.State({})
@@ -778,10 +829,13 @@ def build_app(
                 owner_overview = gr.HTML()
                 with gr.Row():
                     owner_start = gr.Button(
-                        "开始事故分析",
+                        "分析 / 更新当前事故",
                         variant="primary",
                         elem_classes=["primary-cta"],
                     )
+                gr.Markdown(
+                    "首次使用或补充新材料后点击；材料没有变化时，无需重复运行。"
+                )
                 gr.Markdown(
                     "分析结果用于协助车主与保险理赔员核对事实和准备行动，"
                     "不替代交管部门认定、司法裁判或律师意见。"
@@ -854,6 +908,18 @@ def build_app(
                     interactive=False,
                     wrap=True,
                     label="已收到的材料",
+                )
+                gr.Markdown(
+                    "显示“已保存，可查看”即代表原文件已经存入当前事故。"
+                    "点击表格中的材料名称，下方会出现原文件。",
+                    elem_classes=["material-help"],
+                )
+                owner_material_preview_note = gr.Markdown(
+                    "尚未选择材料。点击上方表格中的材料名称查看原文件。"
+                )
+                owner_material_preview = gr.File(
+                    label="查看或下载所选材料",
+                    interactive=False,
                 )
                 with gr.Row():
                     material_provider = gr.Dropdown(
@@ -937,6 +1003,18 @@ def build_app(
                         interactive=False,
                         wrap=True,
                         label="材料协作情况",
+                    )
+                    gr.Markdown(
+                        "显示“已保存，可查看”即代表材料已加入同一事故。"
+                        "点击表格中的材料名称，下方会出现原文件。",
+                        elem_classes=["material-help"],
+                    )
+                    insurer_material_preview_note = gr.Markdown(
+                        "尚未选择材料。点击上方表格中的材料名称查看原文件。"
+                    )
+                    insurer_material_preview = gr.File(
+                        label="查看或下载所选材料",
+                        interactive=False,
                     )
                     insurer_material_role = gr.Dropdown(
                         [
@@ -1243,8 +1321,32 @@ def build_app(
             approval_json,
             audit_table,
             workflow_state,
+            owner_material_preview,
+            owner_material_preview_note,
+            insurer_material_preview,
+            insurer_material_preview_note,
             notice,
         ]
+
+        def preview_selected_material(
+            selected_case_id: str,
+            event: gr.SelectData,
+        ) -> tuple[str | None, str]:
+            return controller.preview_material_row(selected_case_id, event.index)
+
+        # Gradio detects event parameters from the runtime type.  This module
+        # postpones annotations, so make the local Gradio type explicit.
+        preview_selected_material.__annotations__["event"] = gr.SelectData
+        owner_material_table.select(
+            preview_selected_material,
+            [case_id_state],
+            [owner_material_preview, owner_material_preview_note],
+        )
+        insurer_material_table.select(
+            preview_selected_material,
+            [case_id_state],
+            [insurer_material_preview, insurer_material_preview_note],
+        )
         refresh_case.click(
             controller.load_case,
             [selected_case, mode],
