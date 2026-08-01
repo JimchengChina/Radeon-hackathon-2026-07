@@ -122,6 +122,25 @@ class ContextBundle(BaseModel):
     capsule: CaseCapsule
     facts: list[dict[str, Any]]
     citations: list[LegalCitation]
+    evidence_ids: list[str] = Field(default_factory=list)
+    workflow_state: dict[str, Any] = Field(default_factory=dict)
+    protected_values: dict[str, list[str]] = Field(default_factory=dict)
     before_token_count: int = Field(ge=0)
     after_token_count: int = Field(ge=0)
     protected_fields: list[ProtectedField]
+    protected_field_retention: float = Field(ge=0.0, le=1.0, default=1.0)
+    full_history_items: int = Field(ge=0, default=0)
+
+    def prompt_payload(self) -> dict[str, Any]:
+        """Return only the task-scoped payload intended for an Agent prompt."""
+
+        return {
+            "case_id": self.case_id,
+            "task": self.task,
+            "capsule": self.capsule.model_dump(mode="json"),
+            "facts": self.facts,
+            "citations": [item.model_dump(mode="json") for item in self.citations],
+            "evidence_ids": self.evidence_ids,
+            "workflow_state": self.workflow_state,
+            "protected_values": self.protected_values,
+        }

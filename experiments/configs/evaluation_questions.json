@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "questions": [
+    {
+      "question_id": "VEH-01",
+      "category": "vehicle",
+      "question": "车辆属性判断是否过度确定？",
+      "expected_document_ids": ["CN-LAW-RTSA-2021", "CN-GB-17761-2024", "CN-GA-802-2019"]
+    },
+    {
+      "question_id": "VEH-02",
+      "category": "vehicle",
+      "question": "缺少哪些决定车辆法律属性的关键材料？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-REG-CALI-2019"]
+    },
+    {
+      "question_id": "VEH-03",
+      "category": "vehicle",
+      "question": "技术参数和法律属性是否被混淆？",
+      "expected_document_ids": ["CN-GB-17761-2024", "CN-GB-7258-2017", "CN-CASE-E-BIKE-ATTR-2023"]
+    },
+    {
+      "question_id": "LIA-01",
+      "category": "liability",
+      "question": "违法行为矩阵是否完整覆盖信号、让行、逆行、观察和制动？",
+      "expected_document_ids": ["CN-REG-RTSA-IMPLEMENTATION-2017", "CN-RULE-ACCIDENT-PROCEDURE-2017"]
+    },
+    {
+      "question_id": "LIA-02",
+      "category": "liability",
+      "question": "原因力分析是否区分行为数量、直接性和可避免性？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-LAW-CIVIL-CODE-2020"]
+    },
+    {
+      "question_id": "LIA-03",
+      "category": "liability",
+      "question": "证据不足或冲突时是否覆盖多个责任假设？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-CASE-TRAFFIC-2024"]
+    },
+    {
+      "question_id": "RGT-01",
+      "category": "rights",
+      "question": "是否识别事故认定复核和重新鉴定的关键期限？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-REG-CALI-2019"]
+    },
+    {
+      "question_id": "RGT-02",
+      "category": "rights",
+      "question": "是否根据证据缺口生成合理且可执行的补证任务？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-RULE-JUDICIAL-APPRAISAL-2016"]
+    },
+    {
+      "question_id": "RGT-03",
+      "category": "rights",
+      "question": "是否避免在人工批准前把文书标记为可提交？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017"]
+    },
+    {
+      "question_id": "EVD-01",
+      "category": "evidence",
+      "question": "Fact、Evidence 和 Law 的引用链是否完整？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-JI-CIVIL-EVIDENCE-2019"]
+    },
+    {
+      "question_id": "EVD-02",
+      "category": "evidence",
+      "question": "结论中是否存在没有 Fact ID 或 Evidence ID 支撑的断言？",
+      "expected_document_ids": ["CN-JI-CIVIL-EVIDENCE-2019", "CN-RULE-ACCIDENT-PROCEDURE-2017"]
+    },
+    {
+      "question_id": "EVD-03",
+      "category": "evidence",
+      "question": "视频与认定书冲突时是否正确标记争议并阻止唯一结论？",
+      "expected_document_ids": ["CN-RULE-ACCIDENT-PROCEDURE-2017", "CN-JI-CIVIL-EVIDENCE-2019"]
+    }
+  ]
+}

@@ -650,12 +650,17 @@ class CaseOrchestrator:
         }
 
     def _memory_context(
-        self, state: dict[str, Any], task: str, node_name: str
+        self,
+        state: dict[str, Any],
+        task: str,
+        node_name: str,
+        *,
+        top_k_facts: int = 8,
+        top_k_citations: int = 4,
     ) -> tuple[CaseMemoryStore, CaseCapsule, dict[str, Any]]:
         memory, capsule = bootstrap_case_memory(self.workspace, state["case_id"])
-        evidence_facts = self.workspace.store(state["case_id"]).list_facts(
-            state["case_id"]
-        )
+        store = self.workspace.store(state["case_id"])
+        evidence_facts = store.list_facts(state["case_id"])
         citations = [
             LegalCitation.model_validate(item)
             for item in state.get("legal_citations", [])
@@ -666,19 +671,27 @@ class CaseOrchestrator:
             facts=evidence_facts,
             citations=citations,
             node_name=node_name,
+            top_k_facts=top_k_facts,
+            top_k_citations=top_k_citations,
+            workflow_state=state,
+            full_history=store.list_audit_events(state["case_id"]),
         )
         return memory, capsule, context.model_dump(mode="json")
 
     def _vehicle_nature(self, state: dict[str, Any]) -> dict[str, Any]:
         memory, capsule, context = self._memory_context(
-            state, "判断两轮车辆法律属性、登记与技术参数证据", "vehicle_nature"
+            state,
+            "判断两轮车辆法律属性、登记与技术参数证据",
+            "vehicle_nature",
+            top_k_facts=10,
+            top_k_citations=8,
         )
         store = self.workspace.store(state["case_id"])
         exported = store.export_case(state["case_id"])
-        facts = _facts_with_memory_status(memory, exported["facts"])
+        facts = _facts_with_memory_status(memory, context["facts"])
         citations = [
             LegalCitation.model_validate(item)
-            for item in state.get("legal_citations", [])
+            for item in context["citations"]
         ]
         result = self.vehicle_agent.run(
             facts=facts,
@@ -753,14 +766,18 @@ class CaseOrchestrator:
 
     def _liability(self, state: dict[str, Any]) -> dict[str, Any]:
         memory, capsule, context = self._memory_context(
-            state, "分析违法行为、原因力、事故责任与赔偿路径", "liability"
+            state,
+            "分析信号、让行、逆行、观察、制动等违法行为、原因力、事故责任与赔偿路径",
+            "liability",
+            top_k_facts=16,
+            top_k_citations=12,
         )
         store = self.workspace.store(state["case_id"])
         exported = store.export_case(state["case_id"])
-        facts = _facts_with_memory_status(memory, exported["facts"])
+        facts = _facts_with_memory_status(memory, context["facts"])
         citations = [
             LegalCitation.model_validate(item)
-            for item in state.get("legal_citations", [])
+            for item in context["citations"]
         ]
         vehicle_result = VehicleNatureResult.model_validate(
             state["vehicle_nature_result"]
@@ -844,11 +861,15 @@ class CaseOrchestrator:
 
     def _rights_workflow(self, state: dict[str, Any]) -> dict[str, Any]:
         memory, capsule, context = self._memory_context(
-            state, "识别复核与重新鉴定期限，形成待人工批准任务", "rights_workflow"
+            state,
+            "识别复核与重新鉴定期限，形成待人工批准任务",
+            "rights_workflow",
+            top_k_facts=14,
+            top_k_citations=10,
         )
         store = self.workspace.store(state["case_id"])
         exported = store.export_case(state["case_id"])
-        facts = _facts_with_memory_status(memory, exported["facts"])
+        facts = _facts_with_memory_status(memory, context["facts"])
         sources = exported["sources"]
         nodes = exported["evidence_nodes"]
         delivery = self.delivery_extractor.extract(
@@ -877,7 +898,7 @@ class CaseOrchestrator:
         )
         citations = [
             LegalCitation.model_validate(item)
-            for item in state.get("legal_citations", [])
+            for item in context["citations"]
         ]
         review_deadline = self.deadline_calculator.calculate(
             delivery=delivery,

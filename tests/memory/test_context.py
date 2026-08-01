@@ -32,3 +32,5 @@ def test_context_builder_selects_task_context_and_keeps_protected_values(
     assert len(bundle.citations) == 4
     assert bundle.after_token_count < bundle.before_token_count
     assert bundle.protected_fields
+    assert bundle.protected_field_retention == 1.0
+    assert bundle.prompt_payload()["protected_values"]
