@@ -102,7 +102,11 @@ INSURER_TASK_HEADERS = [
 CSS = """
 :root { --brand: #0d6b4f; --paper: #f6f7f3; --ink: #17221e;
   --muted: #61706a; --orange: #e96d23; }
-.gradio-container { max-width: 1240px !important; background: var(--paper); }
+html, body { max-width: 100%; overflow-x: hidden; background: var(--paper); }
+.gradio-container { width: 100% !important; max-width: none !important;
+  margin: 0 auto !important; padding: 18px clamp(16px, 2.2vw, 44px) !important;
+  box-sizing: border-box; background: var(--paper); }
+.gradio-container > main { width: 100% !important; max-width: none !important; }
 .hero { padding: 28px 32px; border-radius: 22px; color: white;
   background: linear-gradient(125deg, #124f41, #1b8060); margin-bottom: 14px; }
 .hero, .hero * { color: white !important; }
@@ -167,13 +171,40 @@ CSS = """
 .professional { margin-top: 18px; opacity: .96; }
 .professional summary { font-weight: 700; color: #45544f; }
 .status-card { border: 1px solid #dce3dc; border-radius: 14px; padding: 12px; }
+.gradio-container table { width: 100%; }
+.gradio-container textarea, .gradio-container input, .gradio-container select {
+  max-width: 100%; box-sizing: border-box;
+}
 @media (max-width: 900px) {
   .owner-summary-grid { grid-template-columns: 1fr 1fr; }
   .insurer-summary-grid { grid-template-columns: 1fr; }
+  .gradio-container { padding: 12px 14px !important; }
+  .hero { padding: 24px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 680px) {
+  .gradio-container { padding: 8px !important; }
+  .gradio-container .gr-row { flex-direction: column !important; flex-wrap: nowrap !important; }
+  .gradio-container .gr-row > * { width: 100% !important; min-width: 0 !important;
+    flex: 1 1 auto !important; }
   .owner-summary-grid { grid-template-columns: 1fr; }
-  .hero { padding: 22px; }
+  .hero { padding: 20px 18px; border-radius: 16px; }
+  .hero h1 { font-size: 26px; }
+  .hero p { font-size: 15px; line-height: 1.6; }
+  .case-home { padding: 15px 16px; border-radius: 14px; }
+  .case-home h3 { font-size: 20px; }
+  .owner-status, .next-action, .appraisal-action, .insurer-summary,
+  .insurer-review { padding: 17px 16px; border-radius: 14px; }
+  .owner-summary-grid article { min-height: auto; padding: 15px; }
+  .gradio-container button { width: 100% !important; min-height: 48px; }
+  .gradio-container input, .gradio-container textarea, .gradio-container select {
+    font-size: 16px !important;
+  }
+  .gradio-container [role="tablist"] { overflow-x: auto; flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch; }
+  .gradio-container [role="tab"] { white-space: nowrap; }
+  .gradio-container .table-wrap, .gradio-container .dataframe {
+    overflow-x: auto !important; -webkit-overflow-scrolling: touch;
+  }
 }
 footer { display: none !important; }
 """
@@ -328,6 +359,8 @@ class GradioController:
             "尚未选择材料。点击上方表格中的材料名称查看原文件。",
             None,
             "尚未选择材料。点击上方表格中的材料名称查看原文件。",
+            "",
+            ("尚未生成文书。请选择沟通对象和车辆鉴定阶段后，点击 **“生成可用文书”**。"),
             ("已打开当前事故。可直接查看已有结果；只有补充了新材料时才需要重新分析。"),
         )
 
@@ -398,14 +431,25 @@ class GradioController:
             "已标记为完成，并写入案件记录。",
         )
 
-    @staticmethod
     def generate_communication(
+        self,
         target: str,
         procedure_stage: str,
         state: dict[str, Any],
+        case_id: str | None = None,
     ) -> tuple[str, str]:
+        current_state = dict(state or {})
+        if case_id:
+            case = self.cases.export_case(case_id)
+            capsule = dict(current_state.get("case_capsule") or {})
+            capsule["confirmed_facts"] = [
+                fact
+                for fact in case.get("facts", [])
+                if str(fact.get("status") or "").lower() in {"verified", "confirmed"}
+            ]
+            current_state["case_capsule"] = capsule
         document = owner_communication_script(
-            state or {},
+            current_state,
             target,
             procedure_stage=procedure_stage,
         )
@@ -802,13 +846,7 @@ def build_app(
             open=False,
             elem_classes=["experience-entry"],
         ):
-            gr.Markdown(
-                "快速体验只会创建带有 **合成体验** 标识的示范案件。"
-                "打开后它会成为当前体验案例；其他体验案例不会挤满“我的事故”。"
-                "它不会覆盖真实事故或材料。比赛体验窗口开放至 "
-                "**2026 年 8 月 9 日 23:59（UTC+8）**；"
-                "案件中的法定期限仍按现行规则和工作日历独立计算。"
-            )
+            gr.Markdown("请选择一个合成案例体验完整流程。合成材料不会修改真实事故。")
             with gr.Row():
                 owner_fixture = gr.Dropdown(
                     [
@@ -1331,6 +1369,8 @@ def build_app(
             owner_material_preview_note,
             insurer_material_preview,
             insurer_material_preview_note,
+            communication_script,
+            communication_status,
             notice,
         ]
 
@@ -1508,7 +1548,7 @@ def build_app(
         )
         generate_communication.click(
             controller.generate_communication,
-            [communication_target, procedure_stage, workflow_state],
+            [communication_target, procedure_stage, workflow_state, case_id_state],
             [communication_script, communication_status],
         )
         communication_target.change(

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 GOLDEN_CASE_ID = "CASE-GOLDEN-DEMO"
-GOLDEN_ACTION_DUE_AT = "2026-08-09T23:59:59+08:00"
+GOLDEN_ACTION_DUE_AT = "2026-08-10T23:59:59+08:00"
 
 VEHICLE_LABELS = {
     "non_motor_vehicle": "当前材料倾向认定为非机动车",
@@ -386,9 +386,13 @@ def owner_material_sources(case: dict[str, Any]) -> list[dict[str, Any]]:
             int(source.get("size_bytes") or 0),
         )
         current_score = (
-            "-synthetic." in str(current.get("original_name") or ""),
-            int(current.get("size_bytes") or 0),
-        ) if current else (False, 0)
+            (
+                "-synthetic." in str(current.get("original_name") or ""),
+                int(current.get("size_bytes") or 0),
+            )
+            if current
+            else (False, 0)
+        )
         if current is None or score > current_score:
             preferred[role] = source
     return [
@@ -937,7 +941,7 @@ def _friendly_due(value: Any) -> str:
 def _task_due_label(case: dict[str, Any], task: dict[str, Any]) -> str:
     metadata = case.get("metadata", {})
     if metadata.get("case_id") == GOLDEN_CASE_ID and task.get("due_at"):
-        return f"体验建议 · {_friendly_due(GOLDEN_ACTION_DUE_AT)}"
+        return f"截止时间：{_friendly_due(GOLDEN_ACTION_DUE_AT)}"
     return _friendly_due(task.get("due_at"))
 
 

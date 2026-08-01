@@ -54,7 +54,7 @@ class ExperienceScenario:
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 SYNTHETIC_PDF_MARKER = b"Accident Rights Agent Synthetic Fixture v2"
 DEMO_DELIVERY_DATE = "2026-08-06"
-DEMO_EXPERIENCE_END = "2026-08-09T23:59:59+08:00"
+DEMO_EXPERIENCE_END = "2026-08-10T23:59:59+08:00"
 
 
 SCENARIOS: dict[str, ExperienceScenario] = {
@@ -318,7 +318,7 @@ def seed_experience_case(
                 selected_case_id,
                 video_path,
                 role=role,
-                original_name=f"{index:02d}-{role.value}-synthetic.avi",
+                original_name=f"{index:02d}-{role.value}-synthetic.mp4",
             )
             for frame_index, frame_path in enumerate(frame_paths, start=1):
                 frame_node_id = (
@@ -437,17 +437,73 @@ def synthetic_pdf_bytes(
     text_rows = [
         ("F2", 22, 50, 780, "SYNTHETIC DEMO MATERIAL", "1 1 1"),
         ("F1", 10, 50, 758, "LOCAL-ONLY FIXTURE - NOT AN OFFICIAL RECORD", "1 1 1"),
-        ("F2", 15, 50, 690, f"Scenario: {scenario_labels[scenario_id]}", "0.08 0.22 0.17"),
+        (
+            "F2",
+            15,
+            50,
+            690,
+            f"Scenario: {scenario_labels[scenario_id]}",
+            "0.08 0.22 0.17",
+        ),
         ("F2", 14, 50, 652, f"Material: {material_name}", "0.08 0.22 0.17"),
-        ("F1", 11, 50, 625, f"Fixture index: {index:02d}  |  Scenario ID: {scenario.scenario_id}", "0.25 0.31 0.28"),
+        (
+            "F1",
+            11,
+            50,
+            625,
+            f"Fixture index: {index:02d}  |  Scenario ID: {scenario.scenario_id}",
+            "0.25 0.31 0.28",
+        ),
         ("F2", 12, 50, 555, "Purpose", "0.08 0.39 0.29"),
-        ("F1", 11, 50, 528, "Demonstrates material intake, evidence linking, and rights workflow.", "0.18 0.24 0.21"),
-        ("F1", 11, 50, 505, "Structured demo facts are stored separately in the local case database.", "0.18 0.24 0.21"),
+        (
+            "F1",
+            11,
+            50,
+            528,
+            "Demonstrates material intake, evidence linking, and rights workflow.",
+            "0.18 0.24 0.21",
+        ),
+        (
+            "F1",
+            11,
+            50,
+            505,
+            "Structured demo facts are stored separately in the local case database.",
+            "0.18 0.24 0.21",
+        ),
         ("F2", 12, 50, 445, "Safety notice", "0.62 0.25 0.06"),
-        ("F1", 11, 50, 418, "This document contains no real person, vehicle, or accident information.", "0.18 0.24 0.21"),
-        ("F1", 11, 50, 395, "It is not issued by traffic police, a court, an insurer, or an appraiser.", "0.18 0.24 0.21"),
-        ("F1", 11, 50, 372, "Do not submit it to any external authority.", "0.18 0.24 0.21"),
-        ("F1", 9, 50, 72, "Accident Rights Agent | Synthetic data | Generated deterministically", "0.36 0.42 0.39"),
+        (
+            "F1",
+            11,
+            50,
+            418,
+            "This document contains no real person, vehicle, or accident information.",
+            "0.18 0.24 0.21",
+        ),
+        (
+            "F1",
+            11,
+            50,
+            395,
+            "It is not issued by traffic police, a court, an insurer, or an appraiser.",
+            "0.18 0.24 0.21",
+        ),
+        (
+            "F1",
+            11,
+            50,
+            372,
+            "Do not submit it to any external authority.",
+            "0.18 0.24 0.21",
+        ),
+        (
+            "F1",
+            9,
+            50,
+            72,
+            "Accident Rights Agent | Synthetic data | Generated deterministically",
+            "0.36 0.42 0.39",
+        ),
     ]
     commands = [
         "0.965 0.975 0.968 rg 0 0 595 842 re f",
@@ -471,7 +527,11 @@ def synthetic_pdf_bytes(
         ),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
-        b"<< /Length " + str(len(stream)).encode("ascii") + b" >>\nstream\n" + stream + b"endstream",
+        b"<< /Length "
+        + str(len(stream)).encode("ascii")
+        + b" >>\nstream\n"
+        + stream
+        + b"endstream",
     ]
     document = bytearray(b"%PDF-1.4\n% " + SYNTHETIC_PDF_MARKER + b"\n")
     offsets = [0]
@@ -551,8 +611,7 @@ def repair_existing_experience_cases(
             (
                 str(event.get("payload", {}).get("scenario_id"))
                 for event in reversed(events)
-                if event.get("event_type")
-                == "synthetic_business_experience_ready"
+                if event.get("event_type") == "synthetic_business_experience_ready"
             ),
             "",
         )
@@ -580,7 +639,12 @@ def upgrade_experience_case_media(
     generated_dir = workspace.case_dir(case_id) / "derived" / "experience_fixture"
     upgraded = 0
     for source in store.list_sources(case_id):
-        if not source.original_name.endswith("-synthetic.pdf"):
+        is_legacy_pdf = source.original_name.endswith("-synthetic.pdf")
+        is_legacy_avi = (
+            source.role is SourceRole.DASHCAM_VIDEO
+            and source.original_name.endswith("-synthetic.avi")
+        )
+        if not (is_legacy_pdf or is_legacy_avi):
             continue
         if source.role is SourceRole.SCENE_PHOTO:
             replacement = scene_asset_path(scenario_id)
@@ -628,7 +692,7 @@ def upgrade_experience_case_media(
                 generated_dir,
                 scenario_id,
             )
-            original_name = source.original_name.removesuffix(".pdf") + ".avi"
+            original_name = str(Path(source.original_name).with_suffix(".mp4"))
             refreshed = workspace.replace_declared_synthetic_fixture(
                 source,
                 video_path,
@@ -789,9 +853,7 @@ def _video_frame_node(
         metadata={
             "synthetic": True,
             "contains_personal_data": False,
-            "preview_path": str(
-                frame_path.relative_to(workspace.case_dir(case_id))
-            ),
+            "preview_path": str(frame_path.relative_to(workspace.case_dir(case_id))),
         },
     )
 

@@ -312,7 +312,7 @@ class EvidenceStore:
         sha256: str,
         size_bytes: int,
     ) -> SourceFile:
-        """Replace only a declared legacy demo PDF with image/video media."""
+        """Replace only a declared legacy demo media source."""
 
         with self.transaction() as db:
             row = db.execute(
@@ -320,9 +320,14 @@ class EvidenceStore:
             ).fetchone()
             if row is None:
                 raise KeyError(source_id)
-            if not str(row["original_name"]).endswith("-synthetic.pdf"):
+            old_name = str(row["original_name"])
+            legacy_pdf = old_name.endswith("-synthetic.pdf")
+            legacy_avi = str(row["role"]) == "dashcam_video" and old_name.endswith(
+                "-synthetic.avi"
+            )
+            if not (legacy_pdf or legacy_avi):
                 raise PermissionError(
-                    "Only declared legacy synthetic PDFs may change media type."
+                    "Only declared legacy synthetic media may be replaced."
                 )
             if str(row["role"]) not in {
                 "scene_photo",
@@ -577,9 +582,7 @@ class EvidenceStore:
         self, case_id: str, event_type: str, payload: dict[str, Any], actor: str
     ) -> str:
         with self.transaction() as db:
-            return self._audit_in_transaction(
-                db, case_id, event_type, payload, actor
-            )
+            return self._audit_in_transaction(db, case_id, event_type, payload, actor)
 
     def list_audit_events(self, case_id: str) -> list[dict[str, Any]]:
         with self.transaction() as db:

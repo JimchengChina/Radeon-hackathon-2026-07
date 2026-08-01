@@ -148,9 +148,8 @@ class CaseWorkspace:
     ) -> SourceFile:
         """Repair a known synthetic PDF while preserving its evidence links."""
 
-        if (
-            source.kind is not SourceKind.PDF
-            or not source.original_name.endswith("-synthetic.pdf")
+        if source.kind is not SourceKind.PDF or not source.original_name.endswith(
+            "-synthetic.pdf"
         ):
             raise PermissionError(
                 "Only declared synthetic PDF fixtures may be repaired."
@@ -192,19 +191,20 @@ class CaseWorkspace:
         *,
         original_name: str,
     ) -> SourceFile:
-        """Upgrade a legacy synthetic photo/video PDF without changing its ID."""
+        """Upgrade only a declared synthetic media fixture without changing its ID."""
 
-        if (
-            not source.original_name.endswith("-synthetic.pdf")
-            or source.role
-            not in {
-                SourceRole.SCENE_PHOTO,
-                SourceRole.DASHCAM_VIDEO,
-                SourceRole.ROAD_SIGNAL_EVIDENCE,
-            }
-        ):
+        allowed_legacy_pdf = source.original_name.endswith("-synthetic.pdf")
+        allowed_legacy_avi = (
+            source.role is SourceRole.DASHCAM_VIDEO
+            and source.original_name.endswith("-synthetic.avi")
+        )
+        if not (allowed_legacy_pdf or allowed_legacy_avi) or source.role not in {
+            SourceRole.SCENE_PHOTO,
+            SourceRole.DASHCAM_VIDEO,
+            SourceRole.ROAD_SIGNAL_EVIDENCE,
+        }:
             raise PermissionError(
-                "Only declared synthetic photo/video PDFs may be upgraded."
+                "Only declared synthetic photo/video fixtures may be upgraded."
             )
         replacement = Path(replacement_path)
         if replacement.is_symlink() or not replacement.is_file():
@@ -257,19 +257,25 @@ def identify_evidence(name: str, header: bytes) -> tuple[SourceKind, str]:
 
     if header.startswith(b"%PDF-"):
         if suffix and suffix != ".pdf":
-            raise UnsupportedEvidence("PDF signature does not match the file extension.")
+            raise UnsupportedEvidence(
+                "PDF signature does not match the file extension."
+            )
         return SourceKind.PDF, "application/pdf"
 
     image_type = _image_signature(header)
     if image_type:
         if suffix and suffix not in IMAGE_SUFFIXES:
-            raise UnsupportedEvidence("Image signature does not match the file extension.")
+            raise UnsupportedEvidence(
+                "Image signature does not match the file extension."
+            )
         return SourceKind.IMAGE, image_type
 
     video_type = _video_signature(header)
     if video_type:
         if suffix and suffix not in VIDEO_SUFFIXES:
-            raise UnsupportedEvidence("Video signature does not match the file extension.")
+            raise UnsupportedEvidence(
+                "Video signature does not match the file extension."
+            )
         return SourceKind.VIDEO, video_type
 
     if suffix == ".pdf" or suffix in IMAGE_SUFFIXES or suffix in VIDEO_SUFFIXES:

@@ -37,17 +37,26 @@ def test_experience_case_contains_real_image_video_and_complete_pdfs(tmp_path):
     assert len(sources) == len(scenario.roles)
     assert any(source.kind is SourceKind.IMAGE for source in sources)
     assert any(source.kind is SourceKind.VIDEO for source in sources)
+    video = next(source for source in sources if source.kind is SourceKind.VIDEO)
+    video_bytes = workspace.resolve_source(video).read_bytes()
+    assert video.original_name.endswith(".mp4")
+    assert video.media_type == "video/mp4"
+    assert video_bytes[4:8] == b"ftyp"
+    assert b"avc1" in video_bytes
     assert all(
         is_complete_synthetic_pdf(workspace.resolve_source(source).read_bytes())
         for source in pdfs
     )
-    assert len(
-        [
-            node
-            for node in workspace.store(case_id).list_nodes(case_id)
-            if node["node_type"] == "video_keyframe"
-        ]
-    ) == 3
+    assert (
+        len(
+            [
+                node
+                for node in workspace.store(case_id).list_nodes(case_id)
+                if node["node_type"] == "video_keyframe"
+            ]
+        )
+        == 3
+    )
 
 
 def test_golden_experience_uses_august_judging_window(tmp_path):
@@ -110,6 +119,33 @@ def test_legacy_scene_photo_pdf_is_upgraded_to_real_image(tmp_path):
     assert refreshed.kind is SourceKind.IMAGE
     assert refreshed.original_name.endswith("-synthetic.jpg")
     assert workspace.resolve_source(refreshed).read_bytes().startswith(b"\xff\xd8\xff")
-    assert workspace.store(case_id).list_nodes(case_id, source.source_id)[0][
-        "node_type"
-    ] == "image"
+    assert (
+        workspace.store(case_id).list_nodes(case_id, source.source_id)[0]["node_type"]
+        == "image"
+    )
+
+
+def test_legacy_synthetic_avi_is_upgraded_to_mp4(tmp_path):
+    workspace = CaseWorkspace(tmp_path / "cases")
+    case_id, _ = seed_experience_case(workspace, "demo_c")
+    source = next(
+        item
+        for item in workspace.store(case_id).list_sources(case_id)
+        if item.role is SourceRole.DASHCAM_VIDEO
+    )
+    store = workspace.store(case_id)
+    with store.transaction() as db:
+        db.execute(
+            "UPDATE source_files SET original_name = ? WHERE source_id = ?",
+            ("02-dashcam_video-synthetic.avi", source.source_id),
+        )
+
+    upgraded = upgrade_experience_case_media(workspace, case_id, "demo_c")
+    refreshed = store.get_source(source.source_id)
+
+    assert upgraded == 1
+    assert refreshed.original_name.endswith(".mp4")
+    assert refreshed.media_type == "video/mp4"
+    refreshed_bytes = workspace.resolve_source(refreshed).read_bytes()
+    assert refreshed_bytes[4:8] == b"ftyp"
+    assert b"avc1" in refreshed_bytes

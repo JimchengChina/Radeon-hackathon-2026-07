@@ -114,6 +114,7 @@ def test_communication_button_returns_document_and_visible_generation_status(
         "交管部门",
         "已进入法院诉讼",
         golden_ui_runtime.state,
+        golden_ui_runtime.case_id,
     )
 
     assert "《司法鉴定申请书》（提交受理法院）" in document
@@ -122,6 +123,8 @@ def test_communication_button_returns_document_and_visible_generation_status(
     assert "已进入法院诉讼" in status
     assert re.search(r"生成时间：`\d{4}-\d{2}-\d{2}T", status)
     assert "系统不会自动发送" in status
+    assert "事故认定书送达日期为2026-08-06" in document
+    assert "事故认定书送达日期为2026-07-28" not in document
 
 
 def test_changing_communication_conditions_clears_stale_document():
@@ -134,6 +137,20 @@ def test_changing_communication_conditions_clears_stale_document():
     assert "原文书已清空" in status
     assert "生成可用文书" in status
     assert "原鉴定遗漏事项或取得新材料" in status
+
+
+def test_loading_another_case_clears_generated_communication(golden_ui_runtime):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+
+    loaded = controller.load_case(golden_ui_runtime.case_id, "mock")
+
+    assert loaded[-3] == ""
+    assert "尚未生成文书" in loaded[-2]
+    assert "已打开当前事故" in loaded[-1]
 
 
 def test_experience_case_metadata_keeps_loaded_case_in_my_accidents(tmp_path):

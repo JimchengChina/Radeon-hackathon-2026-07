@@ -45,8 +45,8 @@ def test_owner_action_prioritizes_deadline_and_plain_steps(
     assert rows[0][0] in rendered
     assert "准备道路交通事故认定复核材料" in rendered
     assert rows[0][2] == "准备道路交通事故认定复核材料"
-    assert "08月09日 23:59" in rows[0][3]
-    assert "08月09日 23:59" in rendered
+    assert rows[0][3] == "截止时间：08月10日 23:59"
+    assert "截止时间：08月10日 23:59" in rendered
     assert all("TASK-" not in str(cell) for row in rows for cell in row)
 
 
@@ -97,7 +97,7 @@ def test_owner_materials_show_collaboration_provider(
     assert "车辆技术参数" in categories
     assert "医疗材料" in categories
     assert any(str(row[0]).endswith(".jpg") for row in rows)
-    assert any(str(row[0]).endswith(".avi") for row in rows)
+    assert any(str(row[0]).endswith(".mp4") for row in rows)
 
 
 def test_communication_script_is_grounded_and_never_claims_submission(

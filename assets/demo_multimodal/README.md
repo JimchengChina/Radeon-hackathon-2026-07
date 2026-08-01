@@ -20,3 +20,7 @@ All prompts excluded legible plates, personal identifiers, police emblems,
 brand logos, official-document styling, injury, gore, captions, and watermarks.
 The built-in image generation tool produced the source images; they were resized
 and JPEG-compressed locally for stable project-bound use.
+
+Each scene also has a three-second, 480x270, 2 fps H.264 MP4 dashcam fixture.
+The MP4 files use baseline H.264 and `yuv420p` for browser, Android, iOS,
+HarmonyOS, Windows, and macOS playback compatibility.
