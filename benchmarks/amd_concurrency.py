@@ -77,20 +77,31 @@ def summarize_level(
     runs: list[dict[str, Any]],
     gpu: dict[str, Any],
 ) -> dict[str, Any]:
-    output_tokens = sum(int(item.get("output_tokens") or 0) for item in runs)
-    input_tokens = sum(int(item.get("input_tokens") or 0) for item in runs)
+    completed = [item for item in runs if item.get("success", True)]
+    output_tokens = sum(int(item.get("output_tokens") or 0) for item in completed)
+    input_tokens = sum(int(item.get("input_tokens") or 0) for item in completed)
 
     def floats(key: str) -> list[float]:
-        return [float(item[key]) for item in runs if item.get(key) is not None]
+        return [float(item[key]) for item in completed if item.get(key) is not None]
+
+    oom_count = sum(
+        "out of memory" in str(item.get("error", "")).lower()
+        or "oom" in str(item.get("error", "")).lower()
+        for item in runs
+    )
 
     return {
         "concurrency": concurrency,
         "request_count": len(runs),
+        "completed_requests": len(completed),
+        "failed_requests": len(runs) - len(completed),
+        "success_rate": round(len(completed) / max(1, len(runs)), 6),
+        "oom_count": oom_count,
         "wall_seconds": round(wall_seconds, 6),
         "input_tokens_total": input_tokens,
-        "input_tokens_mean": round(input_tokens / max(1, len(runs)), 3),
+        "input_tokens_mean": round(input_tokens / max(1, len(completed)), 3),
         "output_tokens_total": output_tokens,
-        "output_tokens_mean": round(output_tokens / max(1, len(runs)), 3),
+        "output_tokens_mean": round(output_tokens / max(1, len(completed)), 3),
         "aggregate_output_tokens_per_second": round(
             output_tokens / max(0.000001, wall_seconds), 6
         ),
@@ -100,14 +111,13 @@ def summarize_level(
             floats("total_latency_seconds")
         ),
         "verifier_pass_rate": round(
-            sum(bool(item["quality"]["verifier_pass"]) for item in runs)
-            / max(1, len(runs)),
+            sum(bool(item["quality"]["verifier_pass"]) for item in completed)
+            / max(1, len(completed)),
             6,
         ),
         "quality_score_mean": round(
-            mean(float(item["quality"]["quality_score"]) for item in runs),
-            6,
-        ),
+            mean(float(item["quality"]["quality_score"]) for item in completed), 6
+        ) if completed else 0.0,
         "gpu": gpu,
     }
 
@@ -125,18 +135,26 @@ def _run_level(
 
     def measured_request(request_index: int) -> dict[str, Any]:
         barrier.wait(timeout=30)
-        result = stream_chat(messages, max_tokens=max_tokens)
-        quality = evaluate_answer(
-            result.content,
-            allowed_fact_ids=allowed[0],
-            allowed_evidence_ids=allowed[1],
-            allowed_law_ids=allowed[2],
-        )
-        return {
-            "request_index": request_index,
-            **result.as_dict(),
-            "quality": quality,
-        }
+        try:
+            result = stream_chat(messages, max_tokens=max_tokens)
+            quality = evaluate_answer(
+                result.content,
+                allowed_fact_ids=allowed[0],
+                allowed_evidence_ids=allowed[1],
+                allowed_law_ids=allowed[2],
+            )
+            return {
+                "request_index": request_index,
+                "success": True,
+                **result.as_dict(),
+                "quality": quality,
+            }
+        except Exception as exc:  # noqa: BLE001 - failures are benchmark data
+            return {
+                "request_index": request_index,
+                "success": False,
+                "error": repr(exc),
+            }
 
     started = time.perf_counter()
     with AmdGpuSampler() as sampler:
@@ -173,6 +191,10 @@ def _write_csv(path: Path, levels: list[dict[str, Any]]) -> None:
     fields = [
         "concurrency",
         "request_count",
+        "completed_requests",
+        "failed_requests",
+        "success_rate",
+        "oom_count",
         "wall_seconds",
         "input_tokens_mean",
         "output_tokens_mean",
@@ -203,6 +225,10 @@ def _write_csv(path: Path, levels: list[dict[str, Any]]) -> None:
                 {
                     "concurrency": row["concurrency"],
                     "request_count": row["request_count"],
+                    "completed_requests": row["completed_requests"],
+                    "failed_requests": row["failed_requests"],
+                    "success_rate": row["success_rate"],
+                    "oom_count": row["oom_count"],
                     "wall_seconds": row["wall_seconds"],
                     "input_tokens_mean": row["input_tokens_mean"],
                     "output_tokens_mean": row["output_tokens_mean"],
@@ -248,18 +274,21 @@ def _render_report(payload: dict[str, Any]) -> str:
         f"- Requests per level: {payload['requests_per_level']}",
         f"- Max output tokens: {payload['max_tokens']}",
         "",
-        "| Concurrency | TTFT p50/p95 | TPOT p50/p95 | Latency p50/p95 | Output tok/s | Speedup | Efficiency | Verifier | GPU mean/peak | VRAM peak |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Concurrency | Completed | Success | TTFT p50/p95 | TPOT p50/p95 | Latency p50/p95 | Output tok/s | Speedup | Efficiency | OOM | Verifier | GPU mean/peak | VRAM peak |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for level in payload["levels"]:
         row = level["summary"]
         metrics = row["gpu"]["metrics"]
         lines.append(
-            "| {concurrency} | {ttft50:.3f}/{ttft95:.3f}s | "
+            "| {concurrency} | {completed}/{requested} | {success:.1%} | {ttft50:.3f}/{ttft95:.3f}s | "
             "{tpot50:.4f}/{tpot95:.4f}s | {lat50:.3f}/{lat95:.3f}s | "
-            "{throughput:.2f} | {speedup:.2f}x | {efficiency:.1%} | "
+            "{throughput:.2f} | {speedup:.2f}x | {efficiency:.1%} | {oom} | "
             "{verifier:.1%} | {gpu_mean:.1f}/{gpu_peak:.0f}% | {vram:.0f} MB |".format(
                 concurrency=row["concurrency"],
+                completed=row["completed_requests"],
+                requested=row["request_count"],
+                success=row["success_rate"],
                 ttft50=row["ttft_seconds"]["p50"],
                 ttft95=row["ttft_seconds"]["p95"],
                 tpot50=row["tpot_seconds"]["p50"],
@@ -269,6 +298,7 @@ def _render_report(payload: dict[str, Any]) -> str:
                 throughput=row["aggregate_output_tokens_per_second"],
                 speedup=row["throughput_speedup_vs_c1"],
                 efficiency=row["scaling_efficiency"],
+                oom=row["oom_count"],
                 verifier=row["verifier_pass_rate"],
                 gpu_mean=metrics["gpu_utilization_pct"]["mean"] or 0,
                 gpu_peak=metrics["gpu_utilization_pct"]["peak"] or 0,
@@ -340,7 +370,10 @@ def main() -> int:
     )
     print(json.dumps([item["summary"] for item in levels], ensure_ascii=False, indent=2))
     return 0 if all(
-        item["summary"]["verifier_pass_rate"] == 1.0 for item in levels
+        item["summary"]["success_rate"] >= 0.95
+        and item["summary"]["oom_count"] == 0
+        and item["summary"]["verifier_pass_rate"] == 1.0
+        for item in levels
     ) else 2
 
 

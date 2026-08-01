@@ -17,6 +17,7 @@ vllm_port="${VLLM_PORT:-8000}"
 vllm_dtype="${VLLM_DTYPE:-auto}"
 max_model_len="${VLLM_MAX_MODEL_LEN:-16384}"
 gpu_memory_utilization="${VLLM_GPU_MEMORY_UTILIZATION:-0.90}"
+max_num_batched_tokens="${VLLM_MAX_NUM_BATCHED_TOKENS:-}"
 max_images="${VLLM_MAX_IMAGES_PER_PROMPT:-8}"
 prefix_caching="${ENABLE_PREFIX_CACHING:-0}"
 flash_attention_triton_amd="${FLASH_ATTENTION_TRITON_AMD_ENABLE:-TRUE}"
@@ -63,6 +64,10 @@ if [[ "$prefix_caching" != "0" && "$prefix_caching" != "1" ]]; then
   echo "ERROR: ENABLE_PREFIX_CACHING must be 0 or 1." >&2
   exit 2
 fi
+if [[ -n "$max_num_batched_tokens" && ! "$max_num_batched_tokens" =~ ^[0-9]+$ ]]; then
+  echo "ERROR: VLLM_MAX_NUM_BATCHED_TOKENS must be a positive integer." >&2
+  exit 2
+fi
 if [[ "$vllm_executable" == */* ]]; then
   if [[ ! -x "$vllm_executable" ]]; then
     echo "ERROR: vllm executable not found or not executable: $vllm_executable" >&2
@@ -101,11 +106,17 @@ if [[ "$prefix_caching" == "1" ]]; then
 else
   command+=(--no-enable-prefix-caching)
 fi
+if [[ -n "$max_num_batched_tokens" ]]; then
+  command+=(--max-num-batched-tokens "$max_num_batched_tokens")
+fi
 
 printf 'STARTED_AT_UTC=%s\n' "$(date -u +%FT%TZ)"
 printf 'MODEL_ID=%s\n' "$model_id"
 printf 'LISTEN=http://%s:%s/v1\n' "$vllm_host" "$vllm_port"
 printf 'PREFIX_CACHING=%s\n' "$prefix_caching"
+printf 'MAX_MODEL_LEN=%s\n' "$max_model_len"
+printf 'GPU_MEMORY_UTILIZATION=%s\n' "$gpu_memory_utilization"
+printf 'MAX_NUM_BATCHED_TOKENS=%s\n' "${max_num_batched_tokens:-vllm-default}"
 printf 'FLASH_ATTENTION_TRITON_AMD_ENABLE=%s\n' "$flash_attention_triton_amd"
 printf 'LOG=%s\n' "$log_path"
 printf 'COMMAND='

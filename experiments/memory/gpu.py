@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 from dataclasses import dataclass, field
 from statistics import mean
 from typing import Any
@@ -15,13 +16,16 @@ PATTERNS = {
     "gpu_utilization_pct": re.compile(r"^\s*GFX_ACTIVITY:\s+(\d+)\s+%", re.M),
     "vram_used_mb": re.compile(r"^\s*USED_VRAM:\s+(\d+)\s+MB", re.M),
     "socket_power_w": re.compile(r"^\s*SOCKET_POWER:\s+(\d+)\s+W", re.M),
+    "edge_temperature_c": re.compile(r"^\s*EDGE:\s+(\d+)\s+°C", re.M),
+    "hotspot_temperature_c": re.compile(r"^\s*HOTSPOT:\s+(\d+)\s+°C", re.M),
+    "vram_temperature_c": re.compile(r"^\s*MEM:\s+(\d+)\s+°C", re.M),
 }
 
 
 @dataclass
 class AmdGpuSampler:
     interval_seconds: float = 0.25
-    samples: list[dict[str, int]] = field(default_factory=list)
+    samples: list[dict[str, float | int]] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     _stop: threading.Event = field(default_factory=threading.Event, init=False)
     _thread: threading.Thread | None = field(default=None, init=False)
@@ -52,12 +56,14 @@ class AmdGpuSampler:
                 if completed.returncode != 0:
                     self.errors.append(completed.stderr.strip()[:300])
                     return
-                sample: dict[str, int] = {}
+                sample: dict[str, float | int] = {
+                    "timestamp_unix": time.time(),
+                }
                 for name, pattern in PATTERNS.items():
                     match = pattern.search(completed.stdout)
                     if match:
                         sample[name] = int(match.group(1))
-                if sample:
+                if len(sample) > 1:
                     self.samples.append(sample)
             except Exception as exc:  # noqa: BLE001 - sampler must not abort run
                 self.errors.append(repr(exc))
