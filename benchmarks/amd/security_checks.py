@@ -17,16 +17,33 @@ PUBLIC_MODEL_PATTERNS = {
     "dashscope_qwen": re.compile(r"dashscope|aliyuncs.*(qwen|model)", re.I),
     "deepseek": re.compile(r"api\.deepseek\.com|DEEPSEEK_API_KEY", re.I),
     "non_loopback_model_url": re.compile(
-        r"https?://(?!127\.0\.0\.1(?::\d+)?(?:/|\b)|localhost(?::\d+)?(?:/|\b))[^\s\"']+/(?:v1|chat/completions|models)",
+        r"https?://(?!127\.0\.0\.1(?::\d+)?(?:/|\b)|localhost(?::\d+)?(?:/|\b))"
+        r"[A-Za-z0-9.-]+(?::\d+)?/(?:v1|chat/completions|models)",
         re.I,
     ),
 }
-PHONE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
-IDENTITY = re.compile(r"(?<!\d)\d{17}[0-9Xx](?!\d)")
+PHONE = re.compile(r"(?<![\d.])1[3-9]\d{9}(?!\d)")
+IDENTITY = re.compile(
+    r"(?<![\d.])[1-9]\d{5}(?:19|20)\d{2}"
+    r"(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[0-9Xx](?!\d)"
+)
 NAME_FIELD = re.compile(
     r"[\"']?(?:姓名|当事人姓名|party_name|person_name|claimant_name)[\"']?\s*[:=]\s*[\"']([^\"'\n]{2,20})[\"']",
     re.I,
 )
+
+IDENTITY_WEIGHTS = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
+IDENTITY_CHECK_CODES = "10X98765432"
+
+
+def valid_identity(value: str) -> bool:
+    """Return whether a candidate has a real date and PRC ID checksum."""
+    try:
+        datetime.strptime(value[6:14], "%Y%m%d")
+    except ValueError:
+        return False
+    total = sum(int(digit) * weight for digit, weight in zip(value[:17], IDENTITY_WEIGHTS))
+    return IDENTITY_CHECK_CODES[total % 11] == value[-1].upper()
 
 
 def text_files(roots: Iterable[Path]) -> Iterable[Path]:
@@ -107,6 +124,8 @@ def privacy_scan(roots: Iterable[Path]) -> list[dict[str, Any]]:
             text = path.read_text(encoding="utf-8", errors="replace")
             for kind, pattern in (("phone", PHONE), ("identity", IDENTITY)):
                 for match in pattern.finditer(text):
+                    if kind == "identity" and not valid_identity(match.group(0)):
+                        continue
                     findings.append(
                         {"kind": kind, "file": str(path), "value": match.group(0)}
                     )

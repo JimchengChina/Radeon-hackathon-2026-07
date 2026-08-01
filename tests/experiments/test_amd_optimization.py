@@ -90,3 +90,39 @@ def test_security_and_privacy_scans(tmp_path: Path) -> None:
     )
     privacy = privacy_scan([demo])
     assert {item["kind"] for item in privacy} == {"name", "phone"}
+
+
+def test_security_scan_ignores_runtime_url_template(tmp_path: Path) -> None:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "serve.sh").write_text(
+        "printf 'LISTEN=http://%s:%s/v1\\n' \"$host\" \"$port\"\n",
+        encoding="utf-8",
+    )
+    assert endpoint_scan(tmp_path) == []
+
+
+def test_privacy_scan_ignores_floating_point_metrics(tmp_path: Path) -> None:
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    (demo / "metrics.json").write_text(
+        json.dumps(
+            {
+                "tpot_seconds": 0.040052330652469874,
+                "latency": 1.3800138000123456,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert privacy_scan([demo]) == []
+
+
+def test_privacy_scan_finds_valid_identity(tmp_path: Path) -> None:
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    (demo / "report.json").write_text(
+        json.dumps({"身份证": "11010519491231002X"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    findings = privacy_scan([demo])
+    assert {item["kind"] for item in findings} == {"identity"}

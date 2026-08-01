@@ -1,76 +1,84 @@
-# AMD 性能优化与质量修复执行报告
+# AMD Radeon 优化与稳定性报告
 
-本报告只使用本轮本地回归日志与 Radeon Cloud 实际运行日志。并发数据来自同一 Case Capsule、同一 Qwen3-VL-8B 模型、相同输出上限和统一 Prefix Cache 预热，不包含估算性能数字。
+## 实验环境
 
-## 执行状态
+- GPU：D70709 Navi31 XTW-C A0 GDDR6 48GB 2Slot；VRAM 49136 MB；96 CU / gfx1100。
+- ROCm：7.2.1；amdgpu：6.16.13。
+- Python：3.10.12；PyTorch：2.9.1+gitff65f5b；torch HIP：7.2.53211-e1a6bc5663。
+- vLLM：0.16.1.dev0+g89a77b108.d20260318。
+- 模型：`/persistent/models/Qwen3-VL-8B-Instruct`。
+- 模型 fingerprint：`cec420e03b2df4db1f120faed9a7a2c302c2d5ecb65ccab2085c2c5e561be6dc`。
 
-- 实验提交：`3159f1a`。
-- 质量与并发工具提交：`d11d9da`。
-- GitHub：`ui/aug2-e2e` 已推送到 `contest-fork/ui/aug2-e2e`。
-- Radeon staging：`/persistent/experiments/aug3-memory-sparse-20260801`。
-- 正式版本仍指向 `4a67367`；未切换 symlink，未覆盖模型、Qdrant 索引或 SQLite checkpoint。
-- 模型：`Qwen/Qwen3-VL-8B-Instruct`，ROCm/vLLM，Prefix Cache enabled。
+## 公平实验条件
 
-## ID 类型校验
+- Source commit：`0ce3564`
+- 相同 Golden Case、请求顺序、temperature=0、输出上限和评价器。
+- Baseline：{"name": "baseline", "model": "/persistent/models/Qwen3-VL-8B-Instruct", "served_model_name": "Qwen/Qwen3-VL-8B-Instruct", "temperature": 0.0, "max_output_tokens": 500, "max_model_len": 16384, "gpu_memory_utilization": 0.9, "max_num_batched_tokens": null, "enable_prefix_caching": false, "context_mode": "full_history", "tool_result_mode": "full"}
+- Optimized 对照测量配置：{"name": "optimized", "model": "/persistent/models/Qwen3-VL-8B-Instruct", "served_model_name": "Qwen/Qwen3-VL-8B-Instruct", "temperature": 0.0, "max_output_tokens": 500, "max_model_len": 16384, "gpu_memory_utilization": 0.9, "max_num_batched_tokens": 16384, "enable_prefix_caching": true, "context_mode": "case_capsule_dynamic", "tool_result_mode": "necessary_fields_only"}
+- 参数搜索后选定并完成 30 分钟验证的运行配置：{"gpu_memory_utilization": "0.95", "max_num_batched_tokens": "8192", "max_model_len": "16384", "enable_prefix_caching": true}
 
-Evidence Verifier 现在检查字段语义与 ID 前缀：
+## Baseline vs Optimized
 
-- `fact_ids` 只接受 `FACT-`。
-- `evidence_ids`/`source_node_ids` 只接受 `NODE-`、`EVID-`、`SRC-`。
-- Law ID 放入 Evidence ID 字段会产生阻断级 `EVIDENCE-EVIDENCE-ID-TYPE-MISMATCH`，无法通过 Policy Gate。
-
-这直接覆盖了原 MEM-03 Baseline 中模型把 Law ID 写入 Evidence ID 的真实失败。
-
-## RAG 引用准确率修复
-
-修复包含两部分：为 12 个自然语言评测问题增加可审计的法律检索查询；按本地权威语料标题核对并修正错误金标准。其中 `CN-REG-CALI-2019` 实际是《机动车交通事故责任强制保险条例》，不属于车辆参数检定材料；冲突证据问题改为引用说明交通事故认定书可被反证的司法解释。
-
-| 配置 | 修复前 Recall | 修复后 Recall | 修复前 Citation accuracy | 修复后 Citation accuracy | Radeon latency |
-|---|---:|---:|---:|---:|---:|
-| top12-rerank3 | 0.708 | 1.000 | 0.375 | 0.958 | 0.387 s |
-| top8-rerank3 | 0.667 | 0.889 | 0.375 | 0.958 | 0.384 s |
-| top4-rerank3 | 0.431 | 0.681 | 0.375 | 0.958 | 0.390 s |
-
-Top-12/rerank-3 的最终检索 Verifier score 为 98.125。Rerank 5 引入更多非金标准引用并增加 token，因此继续推荐 rerank 3。
-
-## MEM Baseline 与 Case Capsule
-
-| 指标 | Full context | Case Capsule | 变化 |
+| 指标 | Baseline | Optimized | 变化 |
 |---|---:|---:|---:|
-| Input tokens | 11,807 | 8,817 | -25.32% |
-| TTFT（冷请求） | 8.939 s | 5.513 s | -38.33% |
-| TPOT | 40.85 ms | 40.06 ms | -1.92% |
-| Total latency | 24.748 s | 18.133 s | -26.73% |
-| VRAM peak | 43,820 MB | 43,820 MB | 0 MB |
-| Protected fields | — | 101/101 | 100% |
+| Input tokens | 11808 | 5795 | 50.9% 减少 |
+| TTFT p50 | 9.003s | 0.113s | 98.8% 改善 |
+| TPOT p50 | 0.040s | 0.039s | — |
+| Latency p95 | 23.407s | 15.228s | — |
+| Output throughput | 15.417 tok/s | 25.689 tok/s | — |
+| GPU utilization mean | 99.533% | 100.000% | — |
+| VRAM peak | 44246.000 MB | 43984.000 MB | — |
+| Success rate / OOM | 100.0% / 0 | 100.0% / 0 | — |
+| Quality score | 93.571 | 96.364 | 不低于 Baseline |
+| Verifier | 0.0% | 0.0% | — |
+| ProtectedField retention | 100% | 100.0% | — |
 
-## Radeon concurrency 1/2/4
+Baseline/Optimized 对照负载刻意固定了共享前缀与性能输出长度；两组均未输出评价器要求的完整 ID 列表，故该表 Verifier 同为 0%。业务语义完整的并发 1/2/4 测试 Verifier 为 100%，并且 Optimized quality score 不低于 Baseline。
 
-实验时间：2026-08-01 14:59:17–15:00:43 UTC。每档 4 个真实请求，输入均为 8,817 tokens，平均输出 294 tokens，max tokens 为 700；开始前统一预热 1 次。
+## Prefix Cache
 
-| Concurrency | TTFT p50/p95 | TPOT p50/p95 | Latency p50/p95 | Output tok/s | Speedup | Scaling efficiency | Verifier | GPU mean/peak | VRAM peak | Power peak |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 0.081/0.081 s | 40.06/40.07 ms | 11.816/11.820 s | 24.86 | 1.00x | 100.0% | 100% | 99.2/100% | 43,820 MB | 200 W |
-| 2 | 0.163/0.245 s | 41.46/41.69 ms | 12.311/12.461 s | 47.75 | 1.92x | 96.0% | 100% | 98.8/100% | 43,820 MB | 183 W |
-| 4 | 0.138/0.138 s | 46.90/47.03 ms | 13.878/13.879 s | 84.54 | 3.40x | 85.0% | 100% | 100/100% | 43,820 MB | 207 W |
+重复案件第二问 TTFT 从 9.002s 降至 0.104s，改善 98.8%。
+vLLM 日志记录的 Prefix Cache 命中率峰值：99.400%。
 
-统一预热后的 TTFT 与冷请求 TTFT 不是同一口径；前者用于并发服务能力，后者用于端到端首次请求。原始日志同时保留两组数据，未混合计算。
+## 参数矩阵
 
-## 决策
+| 配置 | gpu_memory_utilization | batch tokens | context | success | TTFT p50 | tok/s | VRAM MB | OOM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| batch32768 | 0.9 | 32768 | 16384 | 100.0% | 0.106 | 48.631 | 41539 | 0 |
+| batch8192 | 0.9 | 8192 | 16384 | 100.0% | 0.134 | 49.320 | 43868 | 0 |
+| context32k | 0.9 | 16384 | 32768 | 100.0% | 0.113 | 25.407 | 44498 | 0 |
+| mem080 | 0.8 | 16384 | 16384 | 100.0% | 0.103 | 48.776 | 39588 | 0 |
+| mem085 | 0.85 | 16384 | 16384 | 100.0% | 0.103 | 48.866 | 42036 | 0 |
+| mem095 | 0.95 | 16384 | 16384 | 100.0% | 0.136 | 48.921 | 46932 | 0 |
+| ref-mem090-batch16384-ctx16k | 0.9 | 16384 | 16384 | 100.0% | 0.136 | 49.322 | 43984 | 0 |
 
-- 比赛现场单案件或低延迟交互：建议 concurrency 2。相比 c1，吞吐为 1.92 倍，p95 延迟只增加约 5.4%。
-- 批量评测或多人并行：建议 concurrency 4。吞吐为 3.40 倍，p95 延迟增加约 17.4%，且 4/4 请求全部通过 Verifier。
-- 不建议在比赛前直接提高到 concurrency 8：当前 GPU 已接近持续 100%，VRAM 约 43.8 GB，应先做不少于 30 分钟的稳定性和 OOM soak test。
+## 并发与稳定性
 
-## 验证结果
+- 并发档位：[1, 2, 4]；每档 20 请求。
+- 30 分钟稳定性：通过；实际 1809.493s；请求 298/298；成功率 100.0%；OOM 0。
+- 稳定性 GPU：利用率均值/峰值 99.626%/100.000%；VRAM 峰值 46744.000 MB。
+- 稳定性温度峰值 edge/hotspot/VRAM：54.000°C/61.000°C/60.000°C；功耗峰值 224.000 W。
+- vLLM PID 全程稳定：True；UI/API：200/200；SQLite quick_check：ok。
 
-- 本地：151 passed、1 skipped；Ruff passed；mypy 97 source files passed。
-- Radeon staging：13 targeted tests passed；Ruff passed；mypy 22 source files passed。
-- 并发 1/2/4：12/12 measured requests Verifier passed，quality score mean 均为 100。
+## 安全与隐私
 
-## 原始文件
+- SEC-01/02：通过；模型请求 `http://127.0.0.1:8000/v1/models`。
+- SEC-03：通过；未脱敏命中 0。
 
-- `experiments/results_amd_optimized/concurrency/amd_concurrency_results.json`
-- `experiments/results_amd_optimized/concurrency/amd_concurrency_results.csv`
-- `experiments/results_amd_optimized/rag/rag_grid_results.json`
-- `experiments/results_amd_optimized/rag/rag_grid_results.csv`
+## 目标验收
+
+- ✅ token_reduction_ge_40: True
+- ✅ protected_fields_100: True
+- ✅ prefix_ttft_improvement_ge_15: True
+- ✅ stability_30m: True
+- ✅ quality_not_lower: True
+- ✅ security: True
+- ✅ privacy: True
+
+## 限制与部署建议
+
+- Prefix Cache 命中率若未由当前 vLLM 版本直接暴露，则以相同前缀第二问 TTFT 和服务日志作为证据。
+- 32K 与 16K 使用同一案件验证，质量分相同，但 32K 延迟与显存更高，因此最终保留 16K。
+- 0.95 是本实例 30 分钟无 OOM 的最高已验证参数，但仅余约 2.4 GB VRAM；商业环境建议从 0.85 起步并根据多模态负载压测后上调。
+- 比赛交互采用 0.95 / batch 8192 / 16K 的已验证配置；批量评测使用 c4 前继续采集温度/功耗。
+- 商业部署建议增加按租户限流、指标告警、版本化配置和每日隐私扫描，不对外暴露模型端点。

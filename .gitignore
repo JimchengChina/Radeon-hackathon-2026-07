@@ -21,6 +21,9 @@ artifacts/*.csv
 artifacts/demo_runtime/
 artifacts/demo_reports/*
 
+# Raw vLLM process logs stay with the benchmark run; derived evidence is committed.
+benchmarks/results/logs/
+
 # A reviewed example report may be force-added for a release.
 !artifacts/demo_reports/.gitkeep
 
