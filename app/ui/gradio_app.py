@@ -24,6 +24,7 @@ from app.ui.owner_view_models import (
     owner_appraisal_guidance_html,
     owner_communication_script,
     owner_material_rows,
+    owner_material_sources,
     owner_overview_html,
     owner_task_choices,
     owner_task_rows,
@@ -85,7 +86,7 @@ OWNER_TASK_HEADERS = [
     "优先级",
     "状态",
     "权益行动",
-    "截止时间",
+    "建议完成时间",
     "为什么要做",
     "建议步骤",
     "谁来协助",
@@ -93,7 +94,7 @@ OWNER_TASK_HEADERS = [
 OWNER_MATERIAL_HEADERS = ["材料（点击查看）", "分类", "提供方", "文件情况"]
 INSURER_TASK_HEADERS = [
     "协助车主完成",
-    "什么时候前",
+    "建议什么时候完成",
     "理赔员现在怎么做",
     "做到什么算完成",
 ]
@@ -540,11 +541,14 @@ class GradioController:
             else selected_index
         )
         try:
-            source = self.cases.sources(case_id)[int(row_index)]
+            case = self.cases.export_case(case_id)
+            selected = owner_material_sources(case)[int(row_index)]
+            source = self.cases.workspace.store(case_id).get_source(
+                str(selected["source_id"])
+            )
         except (IndexError, TypeError, ValueError):
             return None, "没有找到这份材料，请刷新当前事故后重试。"
-        stored = self.cases.workspace.store(case_id).get_source(source.source_id)
-        path = self.cases.workspace.resolve_source(stored)
+        path = self.cases.workspace.resolve_source(source)
         return (
             str(path),
             f"已选中 **{source.original_name}**。"
@@ -801,7 +805,9 @@ def build_app(
             gr.Markdown(
                 "快速体验只会创建带有 **合成体验** 标识的示范案件。"
                 "打开后它会成为当前体验案例；其他体验案例不会挤满“我的事故”。"
-                "它不会覆盖真实事故或材料。"
+                "它不会覆盖真实事故或材料。比赛体验窗口开放至 "
+                "**2026 年 8 月 9 日 23:59（UTC+8）**；"
+                "案件中的法定期限仍按现行规则和工作日历独立计算。"
             )
             with gr.Row():
                 owner_fixture = gr.Dropdown(

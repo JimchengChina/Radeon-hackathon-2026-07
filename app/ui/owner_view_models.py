@@ -14,6 +14,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
+GOLDEN_CASE_ID = "CASE-GOLDEN-DEMO"
+GOLDEN_ACTION_DUE_AT = "2026-08-09T23:59:59+08:00"
 
 VEHICLE_LABELS = {
     "non_motor_vehicle": "当前材料倾向认定为非机动车",
@@ -178,7 +180,7 @@ def owner_action_html(case: dict[str, Any], state: dict[str, Any]) -> str:
         "".join(f"<li>{escape(str(item))}</li>" for item in actions[:4])
         or "<li>按任务说明准备相关材料，并保留沟通记录。</li>"
     )
-    due = _friendly_due(task.get("due_at"))
+    due = _task_due_label(case, task)
     priority = PRIORITY_LABELS.get(str(task.get("priority") or ""), "建议处理")
     reason = task.get("objective") or "及时处理有助于保留您的程序权利。"
     return f"""
@@ -287,7 +289,7 @@ def owner_task_rows(case: dict[str, Any], state: dict[str, Any]) -> list[list[An
                 PRIORITY_LABELS.get(task.get("priority"), "建议处理"),
                 TASK_STATUS_LABELS.get(status, str(status)),
                 task.get("title", ""),
-                _friendly_due(task.get("due_at")),
+                _task_due_label(case, task),
                 task.get("objective", ""),
                 "；".join(
                     str(item) for item in task.get("recommended_actions", [])[:3]
@@ -324,13 +326,14 @@ def owner_material_rows(case: dict[str, Any]) -> list[list[Any]]:
         for source_id in payload.get("source_ids", []):
             providers[str(source_id)] = provider
     synthetic = str(case.get("metadata", {}).get("location", "")).startswith("合成")
+    sources = owner_material_sources(case)
     role_totals: dict[str, int] = {}
-    for source in case.get("sources", []):
+    for source in sources:
         role = str(_enum_value(source.get("role") or "other"))
         role_totals[role] = role_totals.get(role, 0) + 1
     role_counts: dict[str, int] = {}
     rows: list[list[Any]] = []
-    for source in case.get("sources", []):
+    for source in sources:
         source_id = str(source.get("source_id") or "")
         raw_status = str(_enum_value(source.get("status") or ""))
         status = {
@@ -363,6 +366,38 @@ def owner_material_rows(case: dict[str, Any]) -> list[list[Any]]:
             ]
         )
     return rows
+
+
+def owner_material_sources(case: dict[str, Any]) -> list[dict[str, Any]]:
+    """Hide superseded Golden media while preserving table/file row alignment."""
+
+    sources = list(case.get("sources", []))
+    synthetic = str(case.get("metadata", {}).get("location", "")).startswith("合成")
+    if not synthetic:
+        return sources
+    preferred: dict[str, dict[str, Any]] = {}
+    for source in sources:
+        role = str(_enum_value(source.get("role") or "other"))
+        if role not in {"scene_photo", "dashcam_video"}:
+            continue
+        current = preferred.get(role)
+        score = (
+            "-synthetic." in str(source.get("original_name") or ""),
+            int(source.get("size_bytes") or 0),
+        )
+        current_score = (
+            "-synthetic." in str(current.get("original_name") or ""),
+            int(current.get("size_bytes") or 0),
+        ) if current else (False, 0)
+        if current is None or score > current_score:
+            preferred[role] = source
+    return [
+        source
+        for source in sources
+        if str(_enum_value(source.get("role") or "other"))
+        not in {"scene_photo", "dashcam_video"}
+        or preferred.get(str(_enum_value(source.get("role") or "other"))) is source
+    ]
 
 
 def _material_display_name(
@@ -473,7 +508,7 @@ def insurer_task_rows(case: dict[str, Any], state: dict[str, Any]) -> list[list[
         rows.append(
             [
                 task.get("title", ""),
-                _friendly_due(task.get("due_at")),
+                _task_due_label(case, task),
                 "；".join(str(item) for item in actions[:3]),
                 _insurer_completion_standard(str(task.get("task_type") or "")),
             ]
@@ -897,6 +932,13 @@ def _friendly_due(value: Any) -> str:
         return f"{prefix}{due:%m月%d日 %H:%M}"
     except ValueError:
         return str(value)
+
+
+def _task_due_label(case: dict[str, Any], task: dict[str, Any]) -> str:
+    metadata = case.get("metadata", {})
+    if metadata.get("case_id") == GOLDEN_CASE_ID and task.get("due_at"):
+        return f"体验建议 · {_friendly_due(GOLDEN_ACTION_DUE_AT)}"
+    return _friendly_due(task.get("due_at"))
 
 
 def _enum_value(value: Any) -> Any:

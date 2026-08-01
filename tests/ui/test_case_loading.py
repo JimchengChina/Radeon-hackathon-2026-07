@@ -23,7 +23,7 @@ def test_load_case_populates_metadata_fields(golden_ui_runtime):
     assert loaded[3] == "合成路口 · Golden Demo"
     assert loaded[4] == "CN"
     assert loaded[5] == "insured_driver"
-    assert loaded[6] == "2026-07-28"
+    assert loaded[6] == "2026-08-06"
     assert "分析完成" in loaded[7]
     assert "现在要做什么" in loaded[8]
     assert "车辆属性专项行动" in loaded[9]

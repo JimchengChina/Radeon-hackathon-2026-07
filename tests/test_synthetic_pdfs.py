@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import tempfile
+
 from app.demo.business_cases import (
+    DEMO_DELIVERY_DATE,
     is_complete_synthetic_pdf,
     repair_experience_case_pdfs,
     seed_experience_case,
     synthetic_pdf_bytes,
+    upgrade_experience_case_media,
 )
 from app.evidence.workspace import CaseWorkspace
-from app.schemas.evidence import SourceRole
+from app.schemas.evidence import EvidenceNode, SourceKind, SourceRole
 
 
 def test_generated_synthetic_pdf_has_complete_cross_reference_structure():
@@ -23,17 +27,39 @@ def test_generated_synthetic_pdf_has_complete_cross_reference_structure():
     assert b"SYNTHETIC DEMO MATERIAL" in content
 
 
-def test_every_experience_source_is_a_complete_pdf(tmp_path):
+def test_experience_case_contains_real_image_video_and_complete_pdfs(tmp_path):
     workspace = CaseWorkspace(tmp_path / "cases")
     case_id, scenario = seed_experience_case(workspace, "demo_c")
 
     sources = workspace.store(case_id).list_sources(case_id)
+    pdfs = [source for source in sources if source.kind is SourceKind.PDF]
 
     assert len(sources) == len(scenario.roles)
+    assert any(source.kind is SourceKind.IMAGE for source in sources)
+    assert any(source.kind is SourceKind.VIDEO for source in sources)
     assert all(
         is_complete_synthetic_pdf(workspace.resolve_source(source).read_bytes())
-        for source in sources
+        for source in pdfs
     )
+    assert len(
+        [
+            node
+            for node in workspace.store(case_id).list_nodes(case_id)
+            if node["node_type"] == "video_keyframe"
+        ]
+    ) == 3
+
+
+def test_golden_experience_uses_august_judging_window(tmp_path):
+    workspace = CaseWorkspace(tmp_path / "cases")
+    case_id, _ = seed_experience_case(workspace, "demo_a")
+    metadata = next(
+        event["payload"]
+        for event in reversed(workspace.store(case_id).list_audit_events(case_id))
+        if event["event_type"] == "case_metadata_saved"
+    )
+
+    assert metadata["manual_delivery_date"] == DEMO_DELIVERY_DATE
 
 
 def test_legacy_placeholder_pdf_is_repaired_with_audit_trail(tmp_path):
@@ -52,3 +78,38 @@ def test_legacy_placeholder_pdf_is_repaired_with_audit_trail(tmp_path):
         event["event_type"] == "synthetic_pdf_repaired"
         for event in workspace.store(case_id).list_audit_events(case_id)
     )
+
+
+def test_legacy_scene_photo_pdf_is_upgraded_to_real_image(tmp_path):
+    workspace = CaseWorkspace(tmp_path / "cases")
+    case_id = workspace.create_case("CASE-LEGACY-MULTIMODAL")
+    content = synthetic_pdf_bytes("demo_b", SourceRole.SCENE_PHOTO, 2)
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as fixture:
+        fixture.write(content)
+        fixture.flush()
+        source = workspace.ingest_file(
+            case_id,
+            fixture.name,
+            role=SourceRole.SCENE_PHOTO,
+            original_name="02-scene_photo-synthetic.pdf",
+        )
+    workspace.store(case_id).add_node(
+        EvidenceNode(
+            node_id=f"NODE-{case_id}-02",
+            case_id=case_id,
+            source_id=source.source_id,
+            node_type="document_text",
+            locator={"page": 1, "synthetic": True},
+        )
+    )
+
+    upgraded = upgrade_experience_case_media(workspace, case_id, "demo_b")
+    refreshed = workspace.store(case_id).get_source(source.source_id)
+
+    assert upgraded == 1
+    assert refreshed.kind is SourceKind.IMAGE
+    assert refreshed.original_name.endswith("-synthetic.jpg")
+    assert workspace.resolve_source(refreshed).read_bytes().startswith(b"\xff\xd8\xff")
+    assert workspace.store(case_id).list_nodes(case_id, source.source_id)[0][
+        "node_type"
+    ] == "image"

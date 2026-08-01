@@ -301,6 +301,73 @@ class EvidenceStore:
             )
         return self.get_source(source_id)
 
+    def migrate_synthetic_source_media(
+        self,
+        source_id: str,
+        *,
+        original_name: str,
+        stored_path: str,
+        media_type: str,
+        kind: str,
+        sha256: str,
+        size_bytes: int,
+    ) -> SourceFile:
+        """Replace only a declared legacy demo PDF with image/video media."""
+
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT * FROM source_files WHERE source_id = ?", (source_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(source_id)
+            if not str(row["original_name"]).endswith("-synthetic.pdf"):
+                raise PermissionError(
+                    "Only declared legacy synthetic PDFs may change media type."
+                )
+            if str(row["role"]) not in {
+                "scene_photo",
+                "dashcam_video",
+                "road_signal_evidence",
+            }:
+                raise PermissionError(
+                    "Only synthetic photo/video role fixtures may change media type."
+                )
+            db.execute(
+                """
+                UPDATE source_files
+                SET original_name = ?, stored_path = ?, media_type = ?, kind = ?,
+                    sha256 = ?, size_bytes = ?
+                WHERE source_id = ?
+                """,
+                (
+                    original_name,
+                    stored_path,
+                    media_type,
+                    kind,
+                    sha256,
+                    size_bytes,
+                    source_id,
+                ),
+            )
+            self._audit_in_transaction(
+                db,
+                str(row["case_id"]),
+                "synthetic_media_upgraded",
+                {
+                    "source_id": source_id,
+                    "role": row["role"],
+                    "old_original_name": row["original_name"],
+                    "new_original_name": original_name,
+                    "old_kind": row["kind"],
+                    "new_kind": kind,
+                    "old_sha256": row["sha256"],
+                    "new_sha256": sha256,
+                    "synthetic": True,
+                },
+                "experience_fixture_upgrade",
+            )
+        return self.get_source(source_id)
+
     def add_node(self, node: EvidenceNode) -> None:
         with self.transaction() as db:
             db.execute(

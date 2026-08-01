@@ -11,8 +11,15 @@ import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.demo.multimodal_assets import (
+    materialize_signal_fixture,
+    materialize_video_fixture,
+    scene_asset_path,
+)
 from app.evidence.workspace import CaseWorkspace
 from app.schemas.evidence import (
     EvidenceConflict,
@@ -46,6 +53,8 @@ class ExperienceScenario:
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 SYNTHETIC_PDF_MARKER = b"Accident Rights Agent Synthetic Fixture v2"
+DEMO_DELIVERY_DATE = "2026-08-06"
+DEMO_EXPERIENCE_END = "2026-08-09T23:59:59+08:00"
 
 
 SCENARIOS: dict[str, ExperienceScenario] = {
@@ -71,7 +80,12 @@ SCENARIOS: dict[str, ExperienceScenario] = {
         ),
         fact_rows=(
             ("事故发生时间为2026-07-20 08:30", "事故", "事故时间", "2026-07-20"),
-            ("事故认定书送达日期为2026-07-28", "事故认定书", "送达日期", "2026-07-28"),
+            (
+                "事故认定书送达日期为2026-08-06",
+                "事故认定书",
+                "送达日期",
+                DEMO_DELIVERY_DATE,
+            ),
             (
                 "两轮车辆碰撞前沿机动车道逆行进入路口",
                 "两轮车辆",
@@ -246,38 +260,108 @@ def seed_experience_case(
             "location": f"合成体验 · {scenario.title}",
             "jurisdiction": "CN",
             "party_role": "insured_driver",
-            "manual_delivery_date": ("2026-07-28" if scenario_id == "demo_a" else None),
+            "manual_delivery_date": (
+                DEMO_DELIVERY_DATE if scenario_id == "demo_a" else None
+            ),
             "created_at": now.isoformat(),
             "updated_at": now.isoformat(),
         },
         "experience_fixture",
     )
     node_ids: list[str] = []
+    generated_dir = (
+        workspace.case_dir(selected_case_id) / "derived" / "experience_fixture"
+    )
 
     for index, role in enumerate(scenario.roles, start=1):
-        fixture_bytes = synthetic_pdf_bytes(scenario_id, role, index)
-        with tempfile.NamedTemporaryFile(suffix=".pdf") as fixture:
-            fixture.write(fixture_bytes)
-            fixture.flush()
+        node_id = f"NODE-{selected_case_id}-{index:02d}"
+        if role is SourceRole.SCENE_PHOTO:
             source = workspace.ingest_file(
                 selected_case_id,
-                fixture.name,
+                scene_asset_path(scenario_id),
                 role=role,
-                original_name=f"{index:02d}-{role.value}-synthetic.pdf",
+                original_name=f"{index:02d}-{role.value}-synthetic.jpg",
             )
-        node_id = f"NODE-{selected_case_id}-{index:02d}"
-        store.add_node(
-            EvidenceNode(
-                node_id=node_id,
-                case_id=selected_case_id,
-                source_id=source.source_id,
-                node_type="document_text",
-                locator={"page": 1, "synthetic": True},
-                content=f"{role.value} 合成体验材料",
-                extraction_method="synthetic_experience_fixture",
-                metadata={"synthetic": True, "contains_personal_data": False},
+            store.add_node(
+                _image_node(
+                    selected_case_id,
+                    source.source_id,
+                    node_id,
+                    source.stored_path,
+                )
             )
-        )
+        elif role is SourceRole.ROAD_SIGNAL_EVIDENCE:
+            signal_path = materialize_signal_fixture(
+                generated_dir,
+                scenario_id,
+            )
+            source = workspace.ingest_file(
+                selected_case_id,
+                signal_path,
+                role=role,
+                original_name=f"{index:02d}-{role.value}-synthetic.jpg",
+            )
+            store.add_node(
+                _image_node(
+                    selected_case_id,
+                    source.source_id,
+                    node_id,
+                    source.stored_path,
+                )
+            )
+        elif role is SourceRole.DASHCAM_VIDEO:
+            video_path, frame_paths = materialize_video_fixture(
+                generated_dir,
+                scenario_id,
+            )
+            source = workspace.ingest_file(
+                selected_case_id,
+                video_path,
+                role=role,
+                original_name=f"{index:02d}-{role.value}-synthetic.avi",
+            )
+            for frame_index, frame_path in enumerate(frame_paths, start=1):
+                frame_node_id = (
+                    node_id
+                    if frame_index == 1
+                    else f"{node_id}-FRAME-{frame_index:02d}"
+                )
+                store.add_node(
+                    _video_frame_node(
+                        workspace,
+                        selected_case_id,
+                        source.source_id,
+                        frame_node_id,
+                        frame_path,
+                        frame_index,
+                    )
+                )
+        else:
+            fixture_bytes = synthetic_pdf_bytes(scenario_id, role, index)
+            with tempfile.NamedTemporaryFile(suffix=".pdf") as fixture:
+                fixture.write(fixture_bytes)
+                fixture.flush()
+                source = workspace.ingest_file(
+                    selected_case_id,
+                    fixture.name,
+                    role=role,
+                    original_name=f"{index:02d}-{role.value}-synthetic.pdf",
+                )
+            store.add_node(
+                EvidenceNode(
+                    node_id=node_id,
+                    case_id=selected_case_id,
+                    source_id=source.source_id,
+                    node_type="document_text",
+                    locator={"page": 1, "synthetic": True},
+                    content=f"{role.value} 合成体验材料",
+                    extraction_method="synthetic_experience_fixture",
+                    metadata={
+                        "synthetic": True,
+                        "contains_personal_data": False,
+                    },
+                )
+            )
         node_ids.append(node_id)
 
     for index, (statement, subject, predicate, value) in enumerate(
@@ -475,9 +559,241 @@ def repair_existing_experience_cases(
         if scenario_id not in SCENARIOS:
             continue
         count = repair_experience_case_pdfs(workspace, case_id, scenario_id)
+        count += upgrade_experience_case_media(
+            workspace,
+            case_id,
+            scenario_id,
+        )
         if count:
             repaired[case_id] = count
     return repaired
+
+
+def upgrade_experience_case_media(
+    workspace: CaseWorkspace,
+    case_id: str,
+    scenario_id: str,
+) -> int:
+    """Upgrade legacy text placeholders for photo/video roles in place."""
+
+    store = workspace.store(case_id)
+    generated_dir = workspace.case_dir(case_id) / "derived" / "experience_fixture"
+    upgraded = 0
+    for source in store.list_sources(case_id):
+        if not source.original_name.endswith("-synthetic.pdf"):
+            continue
+        if source.role is SourceRole.SCENE_PHOTO:
+            replacement = scene_asset_path(scenario_id)
+            original_name = source.original_name.removesuffix(".pdf") + ".jpg"
+            refreshed = workspace.replace_declared_synthetic_fixture(
+                source,
+                replacement,
+                original_name=original_name,
+            )
+            nodes = store.list_nodes(case_id, source.source_id)
+            node_id = str(nodes[0]["node_id"])
+            store.add_node(
+                _image_node(
+                    case_id,
+                    refreshed.source_id,
+                    node_id,
+                    refreshed.stored_path,
+                )
+            )
+            upgraded += 1
+        elif source.role is SourceRole.ROAD_SIGNAL_EVIDENCE:
+            replacement = materialize_signal_fixture(
+                generated_dir,
+                scenario_id,
+            )
+            original_name = source.original_name.removesuffix(".pdf") + ".jpg"
+            refreshed = workspace.replace_declared_synthetic_fixture(
+                source,
+                replacement,
+                original_name=original_name,
+            )
+            nodes = store.list_nodes(case_id, source.source_id)
+            node_id = str(nodes[0]["node_id"])
+            store.add_node(
+                _image_node(
+                    case_id,
+                    refreshed.source_id,
+                    node_id,
+                    refreshed.stored_path,
+                )
+            )
+            upgraded += 1
+        elif source.role is SourceRole.DASHCAM_VIDEO:
+            video_path, frame_paths = materialize_video_fixture(
+                generated_dir,
+                scenario_id,
+            )
+            original_name = source.original_name.removesuffix(".pdf") + ".avi"
+            refreshed = workspace.replace_declared_synthetic_fixture(
+                source,
+                video_path,
+                original_name=original_name,
+            )
+            nodes = store.list_nodes(case_id, source.source_id)
+            node_id = str(nodes[0]["node_id"])
+            for frame_index, frame_path in enumerate(frame_paths, start=1):
+                frame_node_id = (
+                    node_id
+                    if frame_index == 1
+                    else f"{node_id}-FRAME-{frame_index:02d}"
+                )
+                store.add_node(
+                    _video_frame_node(
+                        workspace,
+                        case_id,
+                        refreshed.source_id,
+                        frame_node_id,
+                        frame_path,
+                        frame_index,
+                    )
+                )
+            upgraded += 1
+    if upgraded:
+        store.audit(
+            case_id,
+            "synthetic_multimodal_fixture_ready",
+            {
+                "scenario_id": scenario_id,
+                "upgraded_source_count": upgraded,
+                "synthetic": True,
+            },
+            "experience_fixture_upgrade",
+        )
+    return upgraded
+
+
+def migrate_demo_delivery_date(
+    workspace: CaseWorkspace,
+    case_id: str,
+) -> bool:
+    """Move only the Golden synthetic delivery date to the judging window."""
+
+    store = workspace.store(case_id)
+    changed = False
+    for fact in store.list_facts(case_id):
+        if (
+            fact.get("predicate") != "送达日期"
+            or fact.get("value") == DEMO_DELIVERY_DATE
+            or fact.get("extraction_method") != "synthetic_experience_fixture"
+        ):
+            continue
+        store.add_fact(
+            Fact(
+                fact_id=str(fact["fact_id"]),
+                case_id=case_id,
+                statement=f"事故认定书送达日期为{DEMO_DELIVERY_DATE}",
+                subject=str(fact.get("subject") or "事故认定书"),
+                predicate="送达日期",
+                value=DEMO_DELIVERY_DATE,
+                source_node_ids=tuple(fact.get("source_node_ids") or ()),
+                confidence=float(fact.get("confidence") or 0.94),
+                status=FactStatus(str(fact.get("status") or "verified")),
+                extraction_method="synthetic_experience_fixture",
+                uncertainty=str(fact.get("uncertainty") or ""),
+            )
+        )
+        changed = True
+    if changed:
+        store.audit(
+            case_id,
+            "synthetic_delivery_fact_updated",
+            {
+                "manual_delivery_date": DEMO_DELIVERY_DATE,
+                "synthetic": True,
+            },
+            "golden_fixture_deadline_migration",
+        )
+    events = store.list_audit_events(case_id)
+    latest_metadata: dict[str, Any] = next(
+        (
+            event["payload"]
+            for event in reversed(events)
+            if event.get("event_type") == "case_metadata_saved"
+        ),
+        {},
+    )
+    if latest_metadata.get("manual_delivery_date") == DEMO_DELIVERY_DATE:
+        return changed
+    now = datetime.now(SHANGHAI).isoformat()
+    store.audit(
+        case_id,
+        "case_metadata_saved",
+        {
+            **latest_metadata,
+            "case_id": case_id,
+            "manual_delivery_date": DEMO_DELIVERY_DATE,
+            "updated_at": now,
+        },
+        "golden_fixture_deadline_migration",
+    )
+    store.audit(
+        case_id,
+        "synthetic_deadline_fixture_updated",
+        {
+            "manual_delivery_date": DEMO_DELIVERY_DATE,
+            "experience_available_until": DEMO_EXPERIENCE_END,
+            "expected_statutory_due_at": "2026-08-11T23:59:59+08:00",
+            "synthetic": True,
+        },
+        "golden_fixture_deadline_migration",
+    )
+    return True
+
+
+def _image_node(
+    case_id: str,
+    source_id: str,
+    node_id: str,
+    preview_path: str,
+) -> EvidenceNode:
+    return EvidenceNode(
+        node_id=node_id,
+        case_id=case_id,
+        source_id=source_id,
+        node_type="image",
+        locator={"image_index": 1, "synthetic": True},
+        content="合成事故现场图像，仅用于多模态演示。",
+        extraction_method="synthetic_multimodal_fixture",
+        metadata={
+            "synthetic": True,
+            "contains_personal_data": False,
+            "preview_path": preview_path,
+        },
+    )
+
+
+def _video_frame_node(
+    workspace: CaseWorkspace,
+    case_id: str,
+    source_id: str,
+    node_id: str,
+    frame_path: Path,
+    frame_index: int,
+) -> EvidenceNode:
+    return EvidenceNode(
+        node_id=node_id,
+        case_id=case_id,
+        source_id=source_id,
+        node_type="video_keyframe",
+        locator={
+            "timestamp_seconds": float(frame_index - 1),
+            "synthetic": True,
+        },
+        content=f"合成行车记录仪关键帧 {frame_index}，仅用于多模态演示。",
+        extraction_method="synthetic_multimodal_fixture",
+        metadata={
+            "synthetic": True,
+            "contains_personal_data": False,
+            "preview_path": str(
+                frame_path.relative_to(workspace.case_dir(case_id))
+            ),
+        },
+    )
 
 
 def _pdf_escape(value: str) -> str:

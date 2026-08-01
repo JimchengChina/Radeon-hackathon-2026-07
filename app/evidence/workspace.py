@@ -185,6 +185,60 @@ class CaseWorkspace:
             _atomic_write_bytes(previous, destination)
             raise
 
+    def replace_declared_synthetic_fixture(
+        self,
+        source: SourceFile,
+        replacement_path: Path | str,
+        *,
+        original_name: str,
+    ) -> SourceFile:
+        """Upgrade a legacy synthetic photo/video PDF without changing its ID."""
+
+        if (
+            not source.original_name.endswith("-synthetic.pdf")
+            or source.role
+            not in {
+                SourceRole.SCENE_PHOTO,
+                SourceRole.DASHCAM_VIDEO,
+                SourceRole.ROAD_SIGNAL_EVIDENCE,
+            }
+        ):
+            raise PermissionError(
+                "Only declared synthetic photo/video PDFs may be upgraded."
+            )
+        replacement = Path(replacement_path)
+        if replacement.is_symlink() or not replacement.is_file():
+            raise UnsupportedEvidence("Synthetic replacement must be a regular file.")
+        kind, media_type = identify_evidence(
+            original_name,
+            _read_header(replacement),
+        )
+        expected_kind = (
+            SourceKind.VIDEO
+            if source.role is SourceRole.DASHCAM_VIDEO
+            else SourceKind.IMAGE
+        )
+        if kind is not expected_kind:
+            raise UnsupportedEvidence("Synthetic replacement media type is incorrect.")
+
+        case_dir = self.case_dir(source.case_id)
+        source_directory = (case_dir / source.stored_path).resolve().parent
+        if case_dir not in source_directory.parents:
+            raise UnsupportedEvidence("Synthetic source path is not repairable.")
+        destination = source_directory / sanitize_filename(original_name)
+        _atomic_copy(replacement, destination)
+        digest = _sha256(destination)
+        relative = destination.relative_to(case_dir).as_posix()
+        return self.store(source.case_id).migrate_synthetic_source_media(
+            source.source_id,
+            original_name=original_name,
+            stored_path=relative,
+            media_type=media_type,
+            kind=kind.value,
+            sha256=digest,
+            size_bytes=destination.stat().st_size,
+        )
+
 
 def sanitize_filename(name: str) -> str:
     basename = Path(name).name.replace("\x00", "")
