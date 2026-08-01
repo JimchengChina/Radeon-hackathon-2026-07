@@ -46,9 +46,12 @@ def run_rag_grid(
         for top_k in config["retrieval_top_k"]:
             for rerank_keep in config["rerank_keep"]:
                 for question in questions:
+                    retrieval_query = str(
+                        question.get("retrieval_query") or question["question"]
+                    )
                     started = time.perf_counter()
                     hits = retriever.search(
-                        question["question"],
+                        retrieval_query,
                         top_k=int(top_k),
                         candidate_k=max(12, int(top_k)),
                     )
@@ -68,6 +71,7 @@ def run_rag_grid(
                             "effective_rerank_keep": len(selected),
                             "question_id": question["question_id"],
                             "category": question["category"],
+                            "retrieval_query": retrieval_query,
                             "retrieval_recall": round(recall, 6),
                             "citation_accuracy": round(accuracy, 6),
                             "latency_seconds": round(latency, 6),
@@ -131,6 +135,7 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         "effective_rerank_keep",
         "question_id",
         "category",
+        "retrieval_query",
         "retrieval_recall",
         "citation_accuracy",
         "latency_seconds",

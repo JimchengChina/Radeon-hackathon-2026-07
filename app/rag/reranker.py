@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Protocol, Sequence
 
@@ -26,14 +27,28 @@ class HeuristicReranker:
 
     def score(self, query: str, chunks: Sequence[LegalChunk]) -> list[float]:
         query_tokens = set(tokenize(query))
+        normalized_query = re.sub(r"[^a-z0-9\u4e00-\u9fff]", "", query.lower())
         scores: list[float] = []
         for chunk in chunks:
             chunk_tokens = set(tokenize(chunk.text))
             overlap = len(query_tokens & chunk_tokens) / max(1, len(query_tokens))
-            article_bonus = 0.08 if chunk.article_no else 0.0
-            title_bonus = (
-                0.12 if query_tokens & set(tokenize(chunk.title)) else 0.0
+            title_tokens = set(tokenize(chunk.title))
+            title_coverage = len(query_tokens & title_tokens) / max(
+                1, len(title_tokens)
             )
+            title_bonus = 0.45 * title_coverage
+            identifier_parts = [
+                part
+                for part in re.findall(r"[a-z]+|\d+", chunk.document_id.lower())
+                if part != "cn" and not (len(part) == 4 and part.isdigit())
+            ]
+            identifier_bonus = (
+                0.30
+                if len(identifier_parts) >= 2
+                and all(part in normalized_query for part in identifier_parts[:2])
+                else 0.0
+            )
+            article_bonus = 0.08 if chunk.article_no else 0.0
             definition_bonus = (
                 0.55
                 if "定义" in query
@@ -60,6 +75,7 @@ class HeuristicReranker:
                 overlap
                 + article_bonus
                 + title_bonus
+                + identifier_bonus
                 + definition_bonus
                 + compensation_order_bonus
             )

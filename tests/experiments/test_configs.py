@@ -23,6 +23,10 @@ def test_three_cases_and_twelve_balanced_questions_are_frozen():
         "evidence": 3,
     }
     assert all(item["expected_document_ids"] for item in questions)
+    assert all(item["retrieval_query"] for item in questions)
+    assert all(
+        item["retrieval_query"] != item["question"] for item in questions
+    )
 
 
 def test_grid_and_prompt_variants_match_experiment_contract():

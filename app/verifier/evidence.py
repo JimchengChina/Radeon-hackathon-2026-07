@@ -11,6 +11,8 @@ from app.schemas.verification import (
 )
 
 USABLE_FACT_STATUSES = {"verified", "confirmed"}
+FACT_ID_PREFIXES = ("FACT-",)
+EVIDENCE_ID_PREFIXES = ("NODE-", "EVID-", "SRC-")
 
 
 class EvidenceCitationVerifier:
@@ -29,6 +31,27 @@ class EvidenceCitationVerifier:
         valid_evidence_ids = set(sources) | set(nodes)
         fact_refs, evidence_refs = _collect_reference_ids(state)
         issues: list[VerificationIssue] = []
+
+        for field_kind, field_name, reference_id in _collect_mistyped_ids(state):
+            expected = (
+                "/".join(FACT_ID_PREFIXES)
+                if field_kind == "fact"
+                else "/".join(EVIDENCE_ID_PREFIXES)
+            )
+            issues.append(
+                _issue(
+                    f"EVIDENCE-{field_kind.upper()}-ID-TYPE-MISMATCH",
+                    (
+                        f"{field_name} contains an ID of the wrong type: "
+                        f"{reference_id}; expected prefix {expected}."
+                    ),
+                    [reference_id],
+                    (
+                        "Move the ID to its matching Fact/Evidence/Law field and "
+                        "rerun verification."
+                    ),
+                )
+            )
 
         for fact_id in sorted(fact_refs - set(facts)):
             issues.append(
@@ -173,6 +196,31 @@ def _collect_reference_ids(value: Any) -> tuple[set[str], set[str]]:
 
     visit(value)
     return fact_ids, evidence_ids
+
+
+def _collect_mistyped_ids(value: Any) -> list[tuple[str, str, str]]:
+    """Return IDs placed in Fact/Evidence fields with incompatible prefixes."""
+
+    mismatches: set[tuple[str, str, str]] = set()
+
+    def visit(item: Any, key: str = "") -> None:
+        if isinstance(item, dict):
+            for child_key, child in item.items():
+                visit(child, str(child_key))
+        elif isinstance(item, list):
+            for child in item:
+                visit(child, key)
+        elif isinstance(item, str):
+            lowered = key.lower()
+            if "fact_id" in lowered and not item.startswith(FACT_ID_PREFIXES):
+                mismatches.add(("fact", key, item))
+            if (
+                "evidence_id" in lowered or "source_node_id" in lowered
+            ) and not item.startswith(EVIDENCE_ID_PREFIXES):
+                mismatches.add(("evidence", key, item))
+
+    visit(value)
+    return sorted(mismatches)
 
 
 def _issue(
