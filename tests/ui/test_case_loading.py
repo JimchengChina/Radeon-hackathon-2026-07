@@ -32,6 +32,10 @@ def test_load_case_populates_metadata_fields(golden_ui_runtime):
     assert "保险协作摘要" in loaded[13]
     assert loaded[14]
     assert "文书审核" in loaded[16]
+    assert "车辆属性与技术参数" in loaded[22]
+    assert "期限与行动任务" in loaded[23]
+    assert "人工批准与安全门" in loaded[24]
+    assert loaded[25] == []
     assert loaded[-1].startswith("已打开当前事故")
 
 
@@ -151,6 +155,49 @@ def test_loading_another_case_clears_generated_communication(golden_ui_runtime):
     assert loaded[-3] == ""
     assert "尚未生成文书" in loaded[-2]
     assert "已打开当前事故" in loaded[-1]
+
+
+def test_reloading_golden_fixture_starts_a_fresh_demo_view(golden_ui_runtime):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+    historical_thread = golden_ui_runtime.cases.latest_thread(
+        golden_ui_runtime.case_id
+    )
+
+    seeded = controller.seed_fixture("golden")
+    first_load = controller.load_case(seeded[0], "mock")
+    refreshed = controller.load_case(seeded[0], "mock")
+
+    assert seeded[0] == "CASE-GOLDEN-DEMO"
+    assert first_load[1] == ""
+    assert refreshed[1] == ""
+    assert "等待分析" in first_load[7]
+    assert "等待分析" in refreshed[7]
+    assert "未运行" in first_load[19]
+    assert golden_ui_runtime.cases.latest_thread(
+        golden_ui_runtime.case_id
+    ) == historical_thread
+
+
+def test_audit_is_loaded_on_demand_with_a_browser_safe_limit(golden_ui_runtime):
+    controller = GradioController(
+        golden_ui_runtime.cases,
+        golden_ui_runtime.workflows,
+        golden_ui_runtime.reports,
+    )
+
+    rows = controller.refresh_audit(
+        golden_ui_runtime.case_id,
+        "全部",
+        "全部",
+        "全部",
+    )
+
+    assert rows
+    assert len(rows) <= 20
 
 
 def test_experience_case_metadata_keeps_loaded_case_in_my_accidents(tmp_path):

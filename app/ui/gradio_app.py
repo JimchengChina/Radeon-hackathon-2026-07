@@ -30,14 +30,16 @@ from app.ui.owner_view_models import (
     owner_task_rows,
 )
 from app.ui.view_models import (
+    approval_summary_html,
     approval_view,
     audit_rows,
     evidence_preview_choices,
-    evidence_timeline_rows,
-    liability_view,
+    evidence_timeline_html,
+    liability_summary_html,
     progress_overview,
-    progress_rows,
-    rights_view,
+    progress_overview_html,
+    progress_table_html,
+    rights_summary_html,
 )
 
 SOURCE_HEADERS = [
@@ -171,6 +173,41 @@ html, body { max-width: 100%; overflow-x: hidden; background: var(--paper); }
 .professional { margin-top: 18px; opacity: .96; }
 .professional summary { font-weight: 700; color: #45544f; }
 .status-card { border: 1px solid #dce3dc; border-radius: 14px; padding: 12px; }
+.diagnostic-summary { display: grid; gap: 14px; color: var(--ink); }
+.diagnostic-heading { display: flex; justify-content: space-between; align-items: end;
+  gap: 14px; padding-top: 4px; }
+.diagnostic-heading h3 { margin: 4px 0 0; }
+.diagnostic-verdict { display: grid; justify-items: end; gap: 3px; }
+.diagnostic-verdict strong { color: var(--brand); font-size: 20px; }
+.diagnostic-verdict span, .diagnostic-note { color: var(--muted); font-size: 13px; }
+.diagnostic-table-wrap { overflow-x: auto; border: 1px solid #dfe6e1;
+  border-radius: 14px; background: white; }
+.diagnostic-table { border-collapse: collapse; min-width: 760px; }
+.diagnostic-table th, .diagnostic-table td { text-align: left; vertical-align: top;
+  padding: 11px 12px; border-bottom: 1px solid #edf0ed; line-height: 1.45; }
+.diagnostic-table th { color: var(--muted); background: #f5f7f5; font-size: 13px; }
+.diagnostic-pill { display: inline-block; padding: 4px 8px; border-radius: 999px;
+  background: #eef3f0; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.status-compliant { background: #e4f4ec; color: #146b4c; }
+.status-unknown { background: #fff1d8; color: #8a5b00; }
+.status-conflicting, .status-non_compliant { background: #fde6e3; color: #9c2f25; }
+.diagnostic-missing { background: #fff8e8; border-left: 4px solid #d99a32;
+  border-radius: 10px; padding: 12px 16px; }
+.diagnostic-missing h4 { margin: 0 0 8px; }
+.diagnostic-missing ul { margin: 0; padding-left: 20px; }
+.diagnostic-missing li { margin: 5px 0; }
+.diagnostic-grid, .hypothesis-grid { display: grid; gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.diagnostic-card { display: grid; gap: 7px; background: white; border: 1px solid #dfe6e1;
+  border-radius: 14px; padding: 15px 16px; min-width: 0; }
+.diagnostic-card > span, .diagnostic-card > small { color: var(--muted); }
+.diagnostic-card > strong { line-height: 1.4; }
+.hypothesis-card { position: relative; border-top: 4px solid #315e8e; }
+.hypothesis-card h4, .hypothesis-card p { margin: 0; }
+.diagnostic-rank { color: #315e8e; font-size: 12px; font-weight: 750; }
+.probability { color: var(--brand); font-size: 25px; font-weight: 800; }
+.diagnostic-footer { background: #edf6f1; border-radius: 10px; padding: 12px 14px;
+  color: #42564e; }
 .gradio-container table { width: 100%; }
 .gradio-container textarea, .gradio-container input, .gradio-container select {
   max-width: 100%; box-sizing: border-box;
@@ -178,6 +215,7 @@ html, body { max-width: 100%; overflow-x: hidden; background: var(--paper); }
 @media (max-width: 900px) {
   .owner-summary-grid { grid-template-columns: 1fr 1fr; }
   .insurer-summary-grid { grid-template-columns: 1fr; }
+  .diagnostic-grid, .hypothesis-grid { grid-template-columns: 1fr; }
   .gradio-container { padding: 12px 14px !important; }
   .hero { padding: 24px; }
 }
@@ -220,6 +258,7 @@ class GradioController:
         self.cases = case_service
         self.workflows = workflow_service
         self.reports = report_service
+        self._fresh_fixture_cases: set[str] = set()
 
     def case_choices(
         self, *, include_case_id: str | None = None
@@ -285,6 +324,10 @@ class GradioController:
             case_id = seed_golden_case(self.cases.workspace)
         else:
             case_id, _ = seed_experience_case(self.cases.workspace, fixture)
+        # Opening a fixture means starting a new Demo view, not silently
+        # restoring a completed run from an earlier recording attempt.  The
+        # historical thread and checkpoints remain intact for audit/recovery.
+        self._fresh_fixture_cases.add(case_id)
         return (
             case_id,
             "",
@@ -298,7 +341,11 @@ class GradioController:
             raise ValueError("请选择案件。")
         case = self.cases.export_case(case_id)
         metadata = self.cases.metadata(case_id)
-        latest = self.cases.latest_thread(case_id) or {}
+        latest = (
+            {}
+            if case_id in self._fresh_fixture_cases
+            else self.cases.latest_thread(case_id) or {}
+        )
         thread_id = str(latest.get("thread_id") or "")
         state: dict[str, Any] = {}
         overview: dict[str, Any] = {
@@ -346,14 +393,14 @@ class GradioController:
             owner_material_rows(case),
             insurer_review_html(state),
             self._source_rows(case_id),
-            progress_rows(state),
-            overview,
-            evidence_timeline_rows(case),
+            progress_table_html(state),
+            progress_overview_html(overview),
+            evidence_timeline_html(case),
             self._evidence_dropdown(case),
-            liability_view(state),
-            rights_view(state),
-            approval_view(state),
-            audit_rows(case),
+            liability_summary_html(state),
+            rights_summary_html(state),
+            approval_summary_html(state),
+            [],
             state,
             None,
             "尚未选择材料。点击上方表格中的材料名称查看原文件。",
@@ -521,6 +568,7 @@ class GradioController:
     def start(self, case_id: str, mode: str) -> Generator[tuple[Any, ...], None, None]:
         if not case_id:
             raise ValueError("请先创建或选择案件。")
+        self._fresh_fixture_cases.discard(case_id)
         yield from self._workflow_updates(
             self.workflows.run_incremental(case_id, mode=mode)
         )
@@ -552,9 +600,9 @@ class GradioController:
         phase: str,
         source_filter: str,
         status_filter: str,
-    ) -> list[list[Any]]:
+    ) -> str:
         case = self.cases.export_case(case_id)
-        return evidence_timeline_rows(
+        return evidence_timeline_html(
             case,
             phase=phase,
             source_filter=source_filter,
@@ -606,7 +654,7 @@ class GradioController:
         decision: str,
         approver: str,
         comments: str,
-    ) -> tuple[dict[str, Any], str, dict[str, Any], str]:
+    ) -> tuple[str, str, dict[str, Any], str]:
         try:
             result = self.workflows.decide_approval(
                 thread_id,
@@ -617,7 +665,7 @@ class GradioController:
             )
             state = result["state"]
             return (
-                approval_view(state),
+                approval_summary_html(state),
                 insurer_review_html(state),
                 state,
                 "审批已记录。批准仅代表 approved_for_manual_submission，"
@@ -629,7 +677,7 @@ class GradioController:
             except Exception:
                 state = {}
             return (
-                approval_view(state),
+                approval_summary_html(state),
                 insurer_review_html(state),
                 state,
                 f"审批未生效：{exc}",
@@ -662,12 +710,13 @@ class GradioController:
         event_filter: str,
         result_filter: str,
     ) -> list[list[Any]]:
-        return audit_rows(
+        rows = audit_rows(
             self.cases.export_case(case_id),
             node_filter=node_filter,
             event_filter=event_filter,
             result_filter=result_filter,
         )
+        return rows[-20:][::-1]
 
     def _workflow_updates(
         self, updates: Generator[dict[str, Any], None, None]
@@ -702,13 +751,13 @@ class GradioController:
             insurer_task_rows(case, state),
             owner_material_rows(case),
             insurer_review_html(state),
-            progress_rows(state),
-            overview,
+            progress_table_html(state),
+            progress_overview_html(overview),
             state,
-            liability_view(state),
-            rights_view(state),
-            approval_view(state),
-            audit_rows(case),
+            liability_summary_html(state),
+            rights_summary_html(state),
+            approval_summary_html(state),
+            [],
             (
                 f"当前节点 `{envelope['current_node']}`；"
                 f"总进度 {float(envelope['progress']) * 100:.0f}%；"
@@ -1221,13 +1270,8 @@ def build_app(
                         pause_button = gr.Button("安全停止")
                         resume_button = gr.Button("从 checkpoint 恢复")
                         retry_button = gr.Button("仅重试失败节点")
-                    progress_overview_json = gr.JSON(label="总体进度 / checkpoint")
-                    progress_table = gr.Dataframe(
-                        headers=PROGRESS_HEADERS,
-                        datatype=["str"] * len(PROGRESS_HEADERS),
-                        interactive=False,
-                        wrap=True,
-                    )
+                    progress_overview_json = gr.HTML(label="总体进度 / checkpoint")
+                    progress_table = gr.HTML(label="节点执行摘要")
 
                 with gr.Tab("证据时间线", id="evidence"):
                     with gr.Row():
@@ -1253,12 +1297,7 @@ def build_app(
                             label="事实状态",
                         )
                         apply_timeline_filter = gr.Button("应用筛选")
-                    timeline_table = gr.Dataframe(
-                        headers=TIMELINE_HEADERS,
-                        datatype=["str"] * len(TIMELINE_HEADERS),
-                        interactive=False,
-                        wrap=True,
-                    )
+                    timeline_table = gr.HTML(label="证据时间线与冲突摘要")
                     evidence_choice = gr.Dropdown(label="查看原始证据")
                     with gr.Row():
                         original_file = gr.File(label="安全下载 / 打开")
@@ -1267,15 +1306,15 @@ def build_app(
                     evidence_metadata = gr.JSON(label="证据元数据")
 
                 with gr.Tab("责任分析", id="liability"):
-                    liability_json = gr.JSON(label="车辆属性 / 责任 / 赔偿 / 引用链")
+                    liability_json = gr.HTML(label="车辆属性 / 责任 / 赔偿摘要")
 
                 with gr.Tab("权益任务", id="rights"):
-                    rights_json = gr.JSON(
-                        label="送达日期、Deadlines、任务、补证、复核草稿"
+                    rights_json = gr.HTML(
+                        label="送达日期、Deadlines、任务与复核草稿摘要"
                     )
 
                 with gr.Tab("人工批准", id="approval"):
-                    approval_json = gr.JSON(label="待审批文书 / Policy Gate / 变更摘要")
+                    approval_json = gr.HTML(label="待审批文书 / Policy Gate 摘要")
                     with gr.Row():
                         approval_decision = gr.Radio(
                             [
@@ -1321,6 +1360,7 @@ def build_app(
                         datatype=["str"] * len(AUDIT_HEADERS),
                         interactive=False,
                         wrap=True,
+                        label="按需加载；点击刷新后最多显示 20 条筛选结果",
                     )
 
                 with gr.Tab("导出报告", id="report"):
